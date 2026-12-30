@@ -1,13 +1,13 @@
 # Phone pairing, share sheet and browser clipper
 
-## 1. Pair your phone with the Windows app (same Wi-Fi, no Google)
+## 1. Pair your phone with the desktop app (same Wi-Fi, no Google)
 
-1. On the computer: Mindvault → **Settings → Pair your phone** → switch on *Allow phone pairing on this network*.
+1. On the computer (Windows or Linux): Mindvault → **Settings → Sync → Pair your phone** → switch on *Allow phone pairing on this network*.
    A QR code and a link such as `http://192.168.1.5:47822/#/pair/<code>` appear. The first time, Windows asks whether to allow Mindvault through the firewall: choose **Private networks**.
 2. On the phone, either:
    - **Phone browser (nothing to install):** scan the QR code with the camera or open the link. The page loads from the computer, pairs itself and syncs. (Plain http means it cannot be "installed" as an app, and it keeps its own copy of your notes in the phone browser.)
    - **Android app:** Settings → *Sync with your computer* → **Scan QR code** (or paste the link) → Pair.
-3. After pairing, the phone syncs about every minute while the app is open, and when you open it. Notes, prompts, links and PDF originals travel both ways. Newest edit wins per item; deletions sync.
+3. After pairing, the phone syncs about every minute while the app is open, and when you open it. Notes, prompts, links and PDF originals travel both ways. Newest edit wins per item, except when both sides edited the same item since they last synced: then the older edit is kept as a conflict copy. Deletions sync.
 
 Security: the code is a random 128-bit secret; every request must carry it. Traffic on home Wi-Fi is **not encrypted**, so use it on networks you trust. *Reset pairing code* in Settings disconnects every phone. Turning the switch off closes the port.
 
