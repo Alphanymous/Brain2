@@ -1,8 +1,8 @@
-# Feature guide (v0.5.0)
+# Feature guide (v0.5.1)
 
 Brain2 is the product name (owner: Ber Fer). The shipped app, package names, and UI strings are still Mindvault.
 
-Current tagged release is **v0.5.0**, the Brain2 identity release (name, docs, galaxy logo, rounder 3D Space, share-sheet dedupe, captured-note formatting, carousel filing). Phone sync is still the LAN PWA. This guide describes the v0.5.0 app.
+Current tagged release is **v0.5.1**, a Stitch visual follow-on to the v0.5.0 identity release (tokens, Home/Daily chrome, Graph HUD; galaxy Space/Cloud/Atlas and LAN PWA pairing unchanged). Phone sync is still the LAN PWA. This guide describes the v0.5.1 app.
 
 ## Home and collections
 Home shows vault counts, a graph preview, recent captures, what you were reading, your prompt shelf, pinned items, and today's daily note. A collection is a saved filter (type, tag, folder, text, "updated in the last N days", "never opened", pinned). Built-ins: New, Pinned, This week, To read, PDFs. Open the Library, apply filters, press **Save as collection**. "Unread" is tracked per device.
