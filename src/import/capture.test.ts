@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { NewItemInput } from '../data/store'
 
 const { createItem, recognizeImage } = vi.hoisted(() => ({
@@ -19,7 +19,7 @@ vi.mock('../data/store', () => ({
 vi.mock('./ocr', () => ({ recognizeImage }))
 vi.mock('../data/errorLog', () => ({ logError: vi.fn() }))
 
-const { captureImageWithOCR } = await import('./capture')
+const { captureImageWithOCR, captureText } = await import('./capture')
 
 const PNG = [137, 80, 78, 71, 13, 10, 26, 10]
 const picked = () => new File([new Uint8Array(PNG)], 'IMG_0042.png', { type: 'image/png' })
@@ -84,5 +84,37 @@ describe('captureImageWithOCR', () => {
     expect(result.error).toBe('Could not read IMG_0042.png (NotReadableError: A requested file could not be read.). Pick it again.')
     expect(recognizeImage).not.toHaveBeenCalled()
     expect(createItem).not.toHaveBeenCalled()
+  })
+
+  it('formats OCR text into structured Markdown before saving', async () => {
+    recognizeImage.mockResolvedValue(
+      'How to pair the phone\nOpen Mindvault on the computer\nOpen Settings then Sync\nScan the QR code',
+    )
+
+    const result = await captureImageWithOCR(picked())
+
+    expect(result.item?.content).toContain('# How to pair the phone')
+    expect(result.item?.content).toContain('1. Open Mindvault on the computer')
+    expect(result.item?.content).toContain('2. Open Settings then Sync')
+    expect(result.item?.content).toContain('3. Scan the QR code')
+    expect(result.item?.content).toContain('*Text read from an image (OCR)*')
+  })
+})
+
+describe('captureText paste of the same URL', () => {
+  beforeEach(() => {
+    createItem.mockClear()
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('saves one web clip when the clipboard holds the same URL two or three times', async () => {
+    const url = 'https://www.instagram.com/p/AbCdEfGhIjK/'
+    const result = await captureText(`${url}\n${url}\n${url}`)
+
+    expect(result.error).toBeUndefined()
+    expect(createItem).toHaveBeenCalledTimes(1)
+    expect(createItem.mock.calls[0][0].url).toBe(url)
+    expect(createItem.mock.calls[0][0].type).toBe('web')
   })
 })

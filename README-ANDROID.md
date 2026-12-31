@@ -1,5 +1,7 @@
 # Build the Mindvault APK with Android Studio
 
+Brain2 is the product name. The APK, `applicationId`, and launcher label are still Mindvault.
+
 Note: Google AI Studio cannot build Android APKs. Use **Android Studio** (free, from developer.android.com/studio). It bundles the JDK and downloads the Android SDK for you.
 
 ## Steps
