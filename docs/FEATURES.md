@@ -62,7 +62,7 @@ Deleting an item moves it to **Settings → Data → Trash** for 30 days on this
 Settings → Data can save or restore a JSON backup of live items (and pictures/files up to a size cap). The desktop app also writes `Documents/Mindvault backups/mindvault-backup-YYYY-MM-DD.json` once a week and keeps the newest 8. Browser and Android show a Home reminder instead, because they cannot save a file without a tap.
 
 ## Sync
-No-setup sync comes first: pair a phone with the desktop app over Wi-Fi, or pick a folder that Google Drive, OneDrive, Dropbox, or Nextcloud already keeps in sync. Google Drive with your own OAuth client ID is under Settings → Sync → Advanced. See [PHONE_AND_CLIPPER.md](PHONE_AND_CLIPPER.md) and [GOOGLE_DRIVE_SETUP.md](GOOGLE_DRIVE_SETUP.md).
+No-setup sync comes first: pair a phone with the desktop app over Wi-Fi. iOS and Android use the pairing link as a PWA (open in Safari or Chrome, then Add to Home Screen). That is how they sync today and must keep working. Or pick a folder that Google Drive, OneDrive, Dropbox, or Nextcloud already keeps in sync. Google Drive with your own OAuth client ID is under Settings → Sync → Advanced. See [PHONE_AND_CLIPPER.md](PHONE_AND_CLIPPER.md) and [GOOGLE_DRIVE_SETUP.md](GOOGLE_DRIVE_SETUP.md).
 
 ## Keyboard
 `?` shows all shortcuts. Letter shortcuts are ignored while typing in a field.

@@ -7,7 +7,7 @@ Brain2 is the product name (owner: Ber Fer). The shipped app is still Mindvault.
 - `npm test`: **494** unit tests pass (58 files). Checked again on 31 Dec 2026.
 - Default graph view is **3D Space**. Cloud and Atlas are the other views.
 - Trash (30 days, per device), version history (last 20 texts per note), Daily notes, weekly desktop backups, conflict copies, and Linux AppImage / tar.gz builds are in the v0.4.0 code.
-- **Phone / LAN sync** was proven on Ber Fer's own devices. Do not treat pairing as unproven.
+- **Phone / LAN sync** was proven on Ber Fer's iOS and Android devices via the pairing-link PWA (phone browser, then Add to Home Screen). Do not treat pairing as unproven. That path must keep working.
 - Settings tabs are General, Sync, Capture, Data and About. There is no AI tab in the current UI, even though stored settings and the code still know about chat and embeddings endpoints.
 - Still unverified or not done, after checking the code: Google Drive against real Google; conflict copies on real multi-device use; weekly desktop backups actually writing a file; Android share sheet on a phone; Trash and version restore on a real device; `npm audit` dependency findings (see below).
 
@@ -41,7 +41,7 @@ The counts below are historical. The current suite is 494 tests (see Current sta
 - PDF highlights store text rectangles per page: they stay aligned across window sizes, but highlighting across two pages at once is not supported, and scanned PDFs have no selectable text.
 
 - **Android APK: the v0.3.16 APK has been run on a phone** (see the v0.3.15–0.3.16 section for what was checked). Earlier notes: `gradlew assembleDebug` succeeds (JDK 21, platform 36), so the share-sheet plugin compiles, and the APK manifest contains the share intent filters, camera permission and cleartext traffic. Still untested on a device: share-sheet delivery, QR scanning with `BarcodeDetector` in the WebView, native fetch for clipping, and Drive sign-in. Phone / LAN sync itself was proven on Ber Fer's devices. Pasting the pairing link works without the camera.
-- LAN pairing is plain http on your Wi-Fi (token-protected, not encrypted). The hosted https PWA cannot call it (browser mixed-content rule); use the phone browser pairing link or the APK.
+- LAN pairing is plain http on your Wi-Fi (token-protected, not encrypted). A *hosted https* PWA cannot call it (browser mixed-content rule). The working method is to open the pairing link itself in the phone browser, then Add to Home Screen. That is how iOS and Android sync today. The Android APK is an optional other client.
 - The browser clipper is a bookmarklet, not an extension: strict-CSP sites block it, and it only targets the desktop app.
 
 - Windows artifacts were built into `D:\mindvault-build\release` because C: had under 1 GB free (see README, Windows app).
