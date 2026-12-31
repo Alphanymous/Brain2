@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { autoFormat } from '../core/autoFormat'
 import { captureSignals } from '../core/noteStats'
 import { logError } from '../data/errorLog'
-import { captureFile, captureText, captureImageWithOCR, type CaptureResult, type CaptureStep } from '../import/capture'
+import { isImageFile } from '../core/images'
+import { captureFiles, captureText, captureImageWithOCR, type CaptureResult, type CaptureStep } from '../import/capture'
 import { Icon } from './Icon'
 import { useModal } from './modal'
 import { toast } from './toast'
@@ -43,9 +44,14 @@ export function Capture({ onClose, initial = '', dictate = false }: { onClose():
     setStep('save')
     const results: CaptureResult[] = []
     try {
-      if (text.trim()) results.push(await captureText(text, setStep))
-      setStep('save')
-      for (const f of files) results.push(await captureFile(f))
+      const hasImages = files.some((f) => isImageFile(f.name, f.type))
+      if (text.trim() && files.length && hasImages) {
+        results.push(...await captureFiles(files, { text }))
+      } else {
+        if (text.trim()) results.push(await captureText(text, setStep))
+        setStep('save')
+        if (files.length) results.push(...await captureFiles(files))
+      }
     } catch (e) {
       // Nothing may fail silently: say what broke and keep the text so it can be saved again.
       logError('save', e, text.slice(0, 200))
@@ -174,7 +180,7 @@ export function Capture({ onClose, initial = '', dictate = false }: { onClose():
           <ul className="file-list">
             {files.map((f, i) => (
               <li key={i}>
-                <Icon name={f.name.toLowerCase().endsWith('.pdf') ? 'pdf' : 'file'} size={15} /> {f.name}
+                <Icon name={f.name.toLowerCase().endsWith('.pdf') ? 'pdf' : isImageFile(f.name, f.type) ? 'image' : 'file'} size={15} /> {f.name}
                 <button className="icon-btn" onClick={() => setFiles(files.filter((_, j) => j !== i))} aria-label="Remove"><Icon name="x" size={13} /></button>
               </li>
             ))}

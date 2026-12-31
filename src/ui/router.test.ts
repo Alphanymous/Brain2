@@ -7,3 +7,16 @@ describe('daily route', () => {
     expect(parseHash(href({ name: 'daily' }))).toEqual({ name: 'daily', date: undefined })
   })
 })
+
+describe('library shelf route', () => {
+  it('round-trips a shelf filter', () => {
+    expect(parseHash(href({ name: 'library', shelf: 'pictures' }))).toEqual({
+      name: 'library',
+      folder: undefined,
+      type: undefined,
+      tag: undefined,
+      c: undefined,
+      shelf: 'pictures',
+    })
+  })
+})

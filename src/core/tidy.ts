@@ -4,11 +4,11 @@
  */
 import { autoFormat } from './autoFormat'
 import { classify, TOPICS } from './classify'
+import { CATCH_ALL_FOLDERS } from './library'
 import { frontmatterTags, parseFrontmatter, parseInlineTags } from './markdown'
 import type { Item } from './types'
 
-/** Folders the classifier falls back to when it can't tell the topic. */
-export const CATCH_ALL_FOLDERS = new Set(['Notes', 'Reading', 'Documents', 'Files', ''])
+export { CATCH_ALL_FOLDERS }
 /** How sure the classifier must be before an item leaves a catch-all folder. */
 const REFILE_CONFIDENCE = 0.5
 
