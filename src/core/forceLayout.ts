@@ -33,6 +33,11 @@ const WARM_ALPHA = 0.1
 const FORCE_HEAT = 0.35
 /** Spacing of the seed spiral new notes start on. */
 const SEED_SPACING = 10
+/** Squeeze a stretched cloud back toward a circle, so the 3D lift reads as a sphere. */
+const ROUND = 0.28
+/** Pull on notes past the disc's edge, as a share of the disc radius. */
+const RIM = 1.15
+const EDGE = 1.02
 
 type Link = SimulationLinkDatum<CloudNode> & { kind: CloudLayout['edges'][number]['kind']; weight: number }
 
@@ -92,11 +97,36 @@ export function createForceLayout(data: GraphData, prev?: CloudLayout, forces: P
     for (let i = 0; i < count; i++) tree.repel(i, repelStrength * alpha, false)
   }
   const pullX = forceX<CloudNode>(0), pullY = forceY<CloudNode>(0)
+  // Roundness: squeeze the long axis and pull stragglers back onto a disc, so Space's depth lift is a sphere.
+  const shape = (alpha: number) => {
+    if (count < 3) return
+    let mx = 0, my = 0
+    for (const n of nodes) { mx += n.x; my += n.y }
+    mx /= count; my /= count
+    let sxx = 0, syy = 0, sxy = 0
+    for (const n of nodes) {
+      const dx = n.x - mx, dy = n.y - my
+      sxx += dx * dx; syy += dy * dy; sxy += dx * dy
+    }
+    const k = (ROUND * alpha) / (sxx + syy || 1)
+    const squeeze = (k * (sxx - syy)) / 2, shear = k * sxy
+    const rimRadius = Math.sqrt((2 * (sxx + syy)) / count) * EDGE
+    for (const n of nodes) {
+      n.vx -= squeeze * (n.x - mx) + shear * (n.y - my)
+      n.vy += squeeze * (n.y - my) - shear * (n.x - mx)
+      const ox = n.x - mx, oy = n.y - my, od = Math.hypot(ox, oy) || 1, beyond = od - rimRadius
+      if (beyond > 0) {
+        n.vx -= (ox / od) * beyond * RIM * alpha
+        n.vy -= (oy / od) * beyond * RIM * alpha
+      }
+    }
+  }
   const sim = forceSimulation<CloudNode>(nodes)
     .force('link', linkForce)
     .force('repel', repel)
     .force('x', pullX)
     .force('y', pullY)
+    .force('shape', shape)
     .stop()
 
   const applyForces = (f: Partial<Forces>) => {
