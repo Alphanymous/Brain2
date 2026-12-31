@@ -93,11 +93,11 @@ var sel=String(window.getSelection?window.getSelection():'');
 var box=document.createElement('div');
 box.style.cssText='position:fixed;z-index:2147483647;top:16px;right:16px;max-width:320px;padding:12px 16px;background:#171a21;color:#fff;font:14px/1.4 system-ui,sans-serif;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.5)';
 function say(t,ms){box.textContent=t;if(!box.parentNode)document.body.appendChild(box);if(ms)setTimeout(function(){box.remove()},ms)}
-say('Saving to Mindvault…');
+say('Saving to Brain2…');
 fetch(U,{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({token:T,url:location.href,title:document.title,selection:sel,html:sel?'':document.documentElement.outerHTML})})
 .then(function(r){return r.json()})
-.then(function(j){say(j.ok?'Saved to Mindvault':'Mindvault: '+(j.error||'failed'),2600)})
-.catch(function(){say('Could not reach Mindvault. Is the desktop app running? (Some sites block this.)',4000)});
+.then(function(j){say(j.ok?'Saved to Brain2':'Brain2: '+(j.error||'failed'),2600)})
+.catch(function(){say('Could not reach Brain2. Is the desktop app running? (Some sites block this.)',4000)});
 })();`
   return 'javascript:' + encodeURIComponent(code.replace(/\n/g, ''))
 }

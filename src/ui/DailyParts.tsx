@@ -97,7 +97,7 @@ export function SynapseExplorer({ daily, items, index }: { daily: Item; items: I
   return (
     <section className="synapse">
       <div className="daily-sub">
-        <h2><Icon name="graph" size={15} /> Connections</h2>
+        <h2><Icon name="graph" size={15} /> Synapse explorer</h2>
         <span className="count-chip mono">{linked.length} linked</span>
       </div>
       <div className="gs-seg" role="tablist" aria-label="References">

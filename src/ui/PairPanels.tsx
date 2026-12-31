@@ -48,7 +48,7 @@ export function HostPanel() {
       {info.enabled && info.links.length > 0 && (
         <PairCard link={info.links[0]} qr={qr[0]}>
           <p className="small">
-            On your phone, open Mindvault → Settings → Sync and scan this code. On an iPhone, open the link in Safari, then Share → Add to Home Screen.
+            On your phone, open Brain2 → Settings → Sync and scan this code. On an iPhone, open the link in Safari, then Share → Add to Home Screen.
           </p>
         </PairCard>
       )}
@@ -62,7 +62,7 @@ export function HostPanel() {
       {info.enabled && (
         <>
           <p className="muted small">
-            The first time, Windows asks whether to allow Mindvault on private networks. Choose <b>Private networks</b>. Traffic on your Wi-Fi is not encrypted, so only switch this on at home or on a network you trust.
+            The first time, Windows asks whether to allow Brain2 on private networks. Choose <b>Private networks</b>. Traffic on your Wi-Fi is not encrypted, so only switch this on at home or on a network you trust.
           </p>
           <div className="row">
             <button
@@ -97,7 +97,7 @@ function PairCard({ link, qr, children }: { link: string; qr?: string; children?
   )
 }
 
-/** Desktop app: bookmarklet that sends the page you are viewing to Mindvault. */
+/** Desktop app: bookmarklet that sends the page you are viewing to Brain2. */
 export function ClipperPanel() {
   const api = window.mindvault?.pair
   const [info, setInfo] = useState<PairInfo | null>(null)
@@ -117,12 +117,12 @@ export function ClipperPanel() {
     <section className="panel settings-section">
       <h3><span className="icon-tile sm"><Icon name="web" size={16} /></span> Browser clipper</h3>
       <p className="muted">
-        Save the page you are looking at (or just the text you selected) from Chrome, Edge or Firefox straight into Mindvault, including pages that need you to be logged in.
-        Drag this button to your bookmarks bar. Keep Mindvault running while you clip.
+        Save the page you are looking at (or just the text you selected) from Chrome, Edge or Firefox straight into Brain2, including pages that need you to be logged in.
+        Drag this button to your bookmarks bar. Keep Brain2 running while you clip.
       </p>
       <div className="row">
         <a ref={link} className="btn primary bookmarklet" draggable onClick={(e) => e.preventDefault()}>
-          <Icon name="plus" size={16} /> Save to Mindvault
+          <Icon name="plus" size={16} /> Save to Brain2
         </a>
         <button className="btn" onClick={async () => toast((await copyText(code)) ? 'Bookmarklet copied. Paste it as the URL of a new bookmark.' : 'Copy failed')}>
           <Icon name="copy" size={16} /> Copy bookmarklet
@@ -159,7 +159,7 @@ export function PeerPanel() {
   const pair = useCallback(
     async (raw: string) => {
       const target = parsePairLink(raw)
-      if (!target) return toast('That is not a Mindvault pairing link.', 'error')
+      if (!target) return toast('That is not a Brain2 pairing link.', 'error')
       const blocked = mixedContentProblem(target.url)
       if (blocked) return toast(blocked, 'error')
       setBusy(true)
@@ -202,7 +202,7 @@ export function PeerPanel() {
       ) : (
         <>
           <p className="muted">
-            On your computer open Mindvault → Settings → <b>Pair your phone</b>, then scan the code here or paste its link. Both devices must be on the same Wi-Fi.
+            On your computer open Brain2 → Settings → <b>Pair your phone</b>, then scan the code here or paste its link. Both devices must be on the same Wi-Fi.
           </p>
           {scanning ? (
             <ScanQr onResult={(v) => { setScanning(false); void pair(v) }} onClose={() => setScanning(false)} />

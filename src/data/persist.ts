@@ -44,6 +44,6 @@ export function storageProtection(again = false): Promise<StorageProtection> {
 export const PROTECTION_TEXT: Record<StorageProtection, string> = {
   app: 'Kept in the app’s own storage on this device.',
   kept: 'This browser has promised to keep your vault, even when the device runs low on space.',
-  'at-risk': 'This browser may delete your vault on its own when the device runs low on space. Allow it to keep the data, install Mindvault as an app, or back up often.',
+  'at-risk': 'This browser may delete your vault on its own when the device runs low on space. Allow it to keep the data, install Brain2 as an app, or back up often.',
   unknown: 'This browser can’t say whether it will keep your vault. Back up often.',
 }

@@ -91,6 +91,7 @@ export function DailyPage({ date }: { date?: string }) {
           <span className="meta-chip green mono"><Icon name="bolt" size={13} /> {dayItems.length} captured</span>
           <span className="meta-words mono">{words} words</span>
         </div>
+        <p className="eyebrow">Daily chronicle</p>
         <h1 className="daily-title">{fmt(iso, { day: 'numeric', month: 'long' })}</h1>
         {quote && (
           <a className="daily-quote" href={href({ name: 'item', id: quote.id })} title={`From “${quote.title}”`}>
@@ -102,7 +103,7 @@ export function DailyPage({ date }: { date?: string }) {
 
         <div className="daily-stream">
           <div className="daily-sub">
-            <h2><Icon name="pulse" size={15} /> Captured this day</h2>
+            <h2><Icon name="pulse" size={15} /> Chronological stream</h2>
             <span className="caps">{dayItems.length} {dayItems.length === 1 ? 'note' : 'notes'} added</span>
           </div>
           {dayItems.length === 0 ? (
