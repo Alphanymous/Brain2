@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { autoFormat } from '../core/autoFormat'
 import { captureSignals } from '../core/noteStats'
 import { logError } from '../data/errorLog'
 import { captureFile, captureText, captureImageWithOCR, type CaptureResult, type CaptureStep } from '../import/capture'
@@ -133,6 +134,20 @@ export function Capture({ onClose, initial = '', dictate = false }: { onClose():
           ref={ta}
           value={text}
           onChange={(e) => setText(e.target.value)}
+          onPaste={(e) => {
+            const pasted = e.clipboardData.getData('text/plain')
+            if (!pasted.trim()) return
+            e.preventDefault()
+            const el = e.currentTarget
+            const start = el.selectionStart
+            const end = el.selectionEnd
+            const formatted = autoFormat(pasted)
+            setText((current) => current.slice(0, start) + formatted + current.slice(end))
+            requestAnimationFrame(() => {
+              const pos = start + formatted.length
+              ta.current?.setSelectionRange(pos, pos)
+            })
+          }}
           onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') save() }}
           placeholder="Paste a link to clip a page, paste a prompt, or just write. Drop PDFs and files here."
           rows={6}
