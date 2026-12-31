@@ -1,3 +1,4 @@
+import { libraryShelf, type LibraryShelf } from './library'
 import type { Item, ItemType } from './types'
 
 /** A saved filter that stays up to date by itself. */
@@ -11,6 +12,8 @@ export interface CollectionQuery {
   /** Never opened on this device. */
   unread?: boolean
   pinned?: boolean
+  /** Library shelf (notes vs pictures vs PDFs vs web clips). */
+  shelf?: LibraryShelf
 }
 
 export interface Collection {
@@ -25,6 +28,8 @@ export const BUILTIN_COLLECTIONS: Collection[] = [
   { id: 'new', name: 'New', icon: 'bolt', builtin: true, query: { days: 7, unread: true } },
   { id: 'pinned', name: 'Pinned', icon: 'sparkle', builtin: true, query: { pinned: true } },
   { id: 'this-week', name: 'This week', icon: 'refresh', builtin: true, query: { days: 7 } },
+  { id: 'notes', name: 'Notes', icon: 'note', builtin: true, query: { shelf: 'notes' } },
+  { id: 'pictures', name: 'Pictures', icon: 'image', builtin: true, query: { shelf: 'pictures' } },
   { id: 'unread-web', name: 'To read', icon: 'web', builtin: true, query: { types: ['web'], unread: true } },
   { id: 'pdfs', name: 'PDFs', icon: 'pdf', builtin: true, query: { types: ['pdf'] } },
 ]
@@ -41,6 +46,7 @@ export function matchesQuery(item: Item, q: CollectionQuery, ctx: CollectionCont
   if (q.types?.length && !q.types.includes(item.type)) return false
   if (q.tags?.length && !q.tags.every((t) => item.tags.includes(t))) return false
   if (q.folder && item.folder !== q.folder && !item.folder.startsWith(q.folder + '/')) return false
+  if (q.shelf && libraryShelf(item) !== q.shelf) return false
   if (q.pinned && !item.pinned) return false
   if (q.unread && ctx.seen.has(item.id)) return false
   if (q.days && ctx.now - item.updatedAt > q.days * DAY) return false
@@ -56,7 +62,7 @@ export function applyCollection(items: Item[], q: CollectionQuery, ctx: Collecti
 }
 
 export function isEmptyQuery(q: CollectionQuery): boolean {
-  return !q.types?.length && !q.tags?.length && !q.folder && !q.text && !q.days && !q.unread && !q.pinned
+  return !q.types?.length && !q.tags?.length && !q.folder && !q.text && !q.days && !q.unread && !q.pinned && !q.shelf
 }
 
 export function newCollectionId(name: string, now = Date.now()): string {

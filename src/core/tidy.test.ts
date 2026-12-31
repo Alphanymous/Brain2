@@ -58,9 +58,11 @@ describe('planTidy', () => {
   it('moves items out of catch-all folders only when the topic is clear', () => {
     const code = item({ title: 'TypeScript build', content: 'The typescript compiler fails; run npm, check git and the react code. Deploy with docker.' })
     const vague = item({ title: 'Thoughts', content: 'Nothing much today.' })
-    const plan = planTidy([code, vague])
+    const photo = item({ title: 'Album', content: '![a](mv-image:aaa111)\n![b](mv-image:bbb222)', folder: 'Pictures' })
+    const plan = planTidy([code, vague, photo])
     expect(plan.refile.get(code.id)).toBe('Dev/Code')
     expect(plan.refile.has(vague.id)).toBe(false)
+    expect(plan.refile.has(photo.id)).toBe(false)
   })
 
   it('counts duplicates to remove', () => {

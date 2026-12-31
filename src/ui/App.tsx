@@ -5,7 +5,7 @@ import type { Item } from '../core/types'
 import { captureStreak, type Streak } from '../core/vaultPulse'
 import { fileWaitingItems, useAppState } from '../data/store'
 import { allCollections, useUsage } from '../data/usage'
-import { captureFile, captureShared } from '../import/capture'
+import { captureFiles, captureShared } from '../import/capture'
 import { initNativeShare } from '../import/nativeShare'
 import { parseShared, takeShareSearch } from '../import/shared'
 import { claimShareImport, shareNoteImportKey } from '../import/sharePlan'
@@ -107,8 +107,13 @@ export function App() {
       const text = e.clipboardData?.getData('text/plain') ?? ''
       if (files.length) {
         e.preventDefault()
-        for (const f of files) await captureFile(f)
-        toast(`Saved ${files.length} file${files.length > 1 ? 's' : ''}`, 'ok', { label: 'View', href: '#/library?c=new' })
+        const results = await captureFiles(files)
+        const n = results.filter((r) => r.item).length
+        for (const r of results) {
+          if (r.error) toast(r.error, 'error')
+          else if (r.warning) toast(r.warning, 'warn')
+        }
+        if (n) toast(`Saved ${n} item${n === 1 ? '' : 's'}`, 'ok', { label: 'View', href: '#/library?c=new' })
       } else if (text.trim()) {
         e.preventDefault()
         actionsRef.current.openCapture({ text })
@@ -119,8 +124,13 @@ export function App() {
       if (e.defaultPrevented || !e.dataTransfer?.files.length) return
       e.preventDefault()
       const files = Array.from(e.dataTransfer.files)
-      for (const f of files) await captureFile(f)
-      toast(`Saved ${files.length} file${files.length > 1 ? 's' : ''}`, 'ok', { label: 'View', href: '#/library?c=new' })
+      const results = await captureFiles(files)
+      const n = results.filter((r) => r.item).length
+      for (const r of results) {
+        if (r.error) toast(r.error, 'error')
+        else if (r.warning) toast(r.warning, 'warn')
+      }
+      if (n) toast(`Saved ${n} item${n === 1 ? '' : 's'}`, 'ok', { label: 'View', href: '#/library?c=new' })
     }
     const onDragOver = (e: DragEvent) => e.preventDefault()
     // Android widget / app shortcuts send "mv:quick" with a mode
@@ -161,7 +171,8 @@ export function App() {
     }
   }, [])
 
-  // PWA share target (?title=&text=&url=) and the Android share sheet
+  // PWA share target (?title=&text=&url=) — iOS/Android installed PWA. Keep this GET path as-is.
+  // Native APK share sheet is initNativeShare(), below.
   useEffect(() => {
     const input = takeShareSearch(location.search)
     if (input) {

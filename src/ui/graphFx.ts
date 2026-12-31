@@ -325,6 +325,84 @@ export function paintNeonBackdrop(w: number, h: number, dpr: number, sky: Sky[])
   return bg
 }
 
+/**
+ * 3D Space backdrop: deeper than neon, a cyan neural core and a violet galaxy offset, plus a faint nebula veil.
+ * Busy enough to read as a night sky, quiet enough that the graph stays the picture.
+ */
+export function paintSpaceBackdrop(w: number, h: number, dpr: number, pal: Palette, sky: Sky[], compact: boolean): HTMLCanvasElement {
+  const bg = document.createElement('canvas')
+  bg.width = Math.max(2, Math.round(w * dpr))
+  bg.height = Math.max(2, Math.round(h * dpr))
+  const g = bg.getContext('2d')!
+  g.scale(dpr, dpr)
+  const base = g.createRadialGradient(w * 0.5, h * 0.48, 0, w * 0.5, h * 0.48, Math.hypot(w, h) * 0.62)
+  base.addColorStop(0, 'rgb(14,22,38)')
+  base.addColorStop(0.48, 'rgb(8,12,24)')
+  base.addColorStop(1, 'rgb(3,4,10)')
+  g.fillStyle = base
+  g.fillRect(0, 0, w, h)
+  const core = g.createRadialGradient(w * 0.5, h * 0.52, 0, w * 0.5, h * 0.52, Math.max(w, h) * 0.42)
+  core.addColorStop(0, 'rgba(32,90,120,0.38)')
+  core.addColorStop(1, 'rgba(32,90,120,0)')
+  g.fillStyle = core
+  g.fillRect(0, 0, w, h)
+  const mag = g.createRadialGradient(w * 0.28, h * 0.38, 0, w * 0.28, h * 0.38, Math.max(w, h) * 0.38)
+  mag.addColorStop(0, 'rgba(90,40,140,0.22)')
+  mag.addColorStop(1, 'rgba(90,40,140,0)')
+  g.fillStyle = mag
+  g.fillRect(0, 0, w, h)
+  g.globalCompositeOperation = 'lighter'
+  g.globalAlpha = compact ? 0.2 : 0.32
+  g.drawImage(nebula(pal.accent), 0, 0, w, h)
+  g.globalCompositeOperation = 'source-over'
+  for (const s of sky) {
+    if (s.bright) continue
+    g.globalAlpha = s.alpha * 0.72
+    g.fillStyle = `rgb(${s.tint[0]},${s.tint[1]},${s.tint[2]})`
+    const sz = Math.min(1.45, s.size)
+    g.fillRect(s.x * w, s.y * h, sz, sz)
+  }
+  g.globalAlpha = 1
+  return bg
+}
+
+/**
+ * A thin atmosphere around the 3D sphere: cyan rim, a hint of violet, empty in the middle so notes stay sharp.
+ */
+export function drawSphereHalo(g: CanvasRenderingContext2D, cx: number, cy: number, r: number, time: number, still: boolean) {
+  if (r < 8) return
+  const pulse = still ? 1 : 0.94 + 0.06 * Math.sin(time * 0.55)
+  const reach = r * 1.16 * pulse
+  const grad = g.createRadialGradient(cx, cy, r * 0.52, cx, cy, reach)
+  grad.addColorStop(0, 'rgba(40,160,190,0)')
+  grad.addColorStop(0.74, 'rgba(40,160,190,0.012)')
+  grad.addColorStop(0.9, 'rgba(80,200,220,0.08)')
+  grad.addColorStop(0.97, 'rgba(170,110,255,0.055)')
+  grad.addColorStop(1, 'rgba(40,160,190,0)')
+  g.globalCompositeOperation = 'lighter'
+  g.globalAlpha = 1
+  g.fillStyle = grad
+  g.beginPath()
+  g.arc(cx, cy, reach, 0, Math.PI * 2)
+  g.fill()
+  g.globalCompositeOperation = 'source-over'
+}
+
+/** Far notes fade; near ones stay solid. `f` is the perspective factor from place(). */
+export function depthFog(f: number, min = 0.34): number {
+  return min + (1 - min) * Math.max(0, Math.min(1, (f - 0.55) / 1.15))
+}
+
+/** Lift a star's colour toward white on the lit face of the sphere. */
+export function mixLit(rgb: RGB, lit: number): RGB {
+  const k = Math.max(0, Math.min(1, lit)) * 0.42
+  return [
+    Math.round(rgb[0] + (255 - rgb[0]) * k),
+    Math.round(rgb[1] + (255 - rgb[1]) * k),
+    Math.round(rgb[2] + (255 - rgb[2]) * k),
+  ]
+}
+
 /** A colour pulled most of the way towards a cool grey: the neon style's quiet leaves, notes with one link or none. */
 export function muteColor([r, g, b]: RGB, keep = 0.3): RGB {
   const grey: RGB = [150, 158, 172]

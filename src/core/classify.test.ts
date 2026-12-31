@@ -96,6 +96,41 @@ describe('classify', () => {
     expect(s.type).toBe('pdf')
     expect(s.folder).toBe('Business/Finance')
   })
+
+  it('files a PDF with no topic under Documents', () => {
+    const s = classify({ fileName: 'scan.pdf', content: 'PDF file: scan.pdf', mime: 'application/pdf' })
+    expect(s.type).toBe('pdf')
+    expect(s.folder).toBe('Documents')
+  })
+
+  it('files image attachments in Pictures, not Files', () => {
+    const s = classify({ fileName: 'IMG_0042.jpg', content: 'File: IMG_0042.jpg', mime: 'image/jpeg' })
+    expect(s.folder).toBe('Pictures')
+  })
+
+  it('files a carousel of pictures together in Pictures with a carousel tag', () => {
+    const s = classify({
+      title: '3 pictures',
+      content: '![Picture](mv-image:aaa111)\n![Picture](mv-image:bbb222)\n![Picture](mv-image:ccc333)',
+    })
+    expect(s.folder).toBe('Pictures')
+    expect(s.tags).toContain('carousel')
+  })
+
+  it('files a single picture note in Pictures without a carousel tag', () => {
+    const s = classify({ title: 'Picture', content: '![Holiday](mv-image:aaa111)' })
+    expect(s.folder).toBe('Pictures')
+    expect(s.tags).not.toContain('carousel')
+  })
+
+  it('keeps an illustrated note in its topic instead of moving it to Pictures', () => {
+    const s = classify({
+      title: 'Fixing a TypeScript build',
+      content: 'The compiler fails on this function. Update the typescript config, run npm and git commit.\n\n![graph](mv-image:aaa111)\n\nThen deploy.',
+    })
+    expect(s.folder).toBe('Dev/Code')
+    expect(s.tags).not.toContain('carousel')
+  })
 })
 
 describe('refineWithLlm', () => {

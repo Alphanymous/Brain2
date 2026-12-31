@@ -1,7 +1,7 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core'
 import { toast } from '../ui/toast'
-import { captureFile, captureShared } from './capture'
-import { claimShareImport, planShareBatch, shareFileImportKey, shareNoteImportKey, type SharedFile, type SharedPayload } from './sharePlan'
+import { captureFile, captureFiles, captureShared, type CaptureResult } from './capture'
+import { claimShareImport, classifyShareFiles, planShareBatch, shareFileImportKey, shareNoteImportKey, type SharedFile, type SharedPayload } from './sharePlan'
 
 interface ShareReceiverPlugin {
   getPending(): Promise<{ items: SharedPayload[] }>
@@ -15,11 +15,19 @@ function fileFrom(f: SharedFile): File {
   return new File([bytes], f.name, { type: f.mime })
 }
 
+function applyResult(r: CaptureResult, saved: { n: number }) {
+  if (r.item) saved.n++
+  if (r.warning) toast(r.warning, 'warn')
+  if (r.error) toast(r.error, 'error')
+}
+
 /**
  * Android share sheet: "Share → Mindvault" from Chrome, a file manager, any app.
  * The native ShareReceiver plugin (android/…/ShareReceiverPlugin.java) queues what was shared;
  * this drains the queue at start-up and whenever the app is already open and receives a new share.
  * Returns a cleanup function. Does nothing outside the native app.
+ *
+ * PWA share-target (GET title/text/url in App.tsx) is a separate path and is not used here.
  */
 export function initNativeShare(): () => void {
   if (!Capacitor.isNativePlatform()) return () => {}
@@ -42,30 +50,39 @@ export function initNativeShare(): () => void {
         } catch {
           return
         }
+        // Collapse duplicate deliveries first (Instagram carousel copies, load + onNewIntent).
+        // Remaining pictures then become one carousel note instead of a note per image.
         const planned = planShareBatch(batch)
-        let saved = 0
+        const saved = { n: 0 }
         for (const shortcut of planned.shortcuts) {
           window.dispatchEvent(new CustomEvent('mv:quick', { detail: shortcut }))
         }
-        for (const note of planned.notes) {
-          if (!claimShareImport(shareNoteImportKey(note))) continue
-          const r = await captureShared(note)
-          if (r.item) saved++
-          if (r.warning) toast(r.warning, 'warn')
-          if (r.error) toast(r.error, 'error')
-        }
+        const ready: File[] = []
         for (const f of planned.files) {
           if (f.tooLarge || !f.b64) {
             toast(`${f.name} is too large to import from the share sheet (40 MB limit).`, 'warn')
             continue
           }
           if (!claimShareImport(shareFileImportKey(f))) continue
-          const r = await captureFile(fileFrom(f))
-          if (r.item) saved++
-          if (r.warning) toast(r.warning, 'warn')
-          if (r.error) toast(r.error, 'error')
+          ready.push(fileFrom(f))
         }
-        if (saved) toast(`Saved ${saved} shared item${saved === 1 ? '' : 's'}`, 'ok', { label: 'View', href: '#/library?c=new' })
+        const kind = classifyShareFiles(ready.map((f) => ({ name: f.name, mime: f.type })))
+        if (kind.images.length) {
+          const [caption, ...extraNotes] = planned.notes
+          if (caption) claimShareImport(shareNoteImportKey(caption))
+          for (const r of await captureFiles(ready, caption)) applyResult(r, saved)
+          for (const note of extraNotes) {
+            if (!claimShareImport(shareNoteImportKey(note))) continue
+            applyResult(await captureShared(note), saved)
+          }
+        } else {
+          for (const note of planned.notes) {
+            if (!claimShareImport(shareNoteImportKey(note))) continue
+            applyResult(await captureShared(note), saved)
+          }
+          for (const f of ready) applyResult(await captureFile(f), saved)
+        }
+        if (saved.n) toast(`Saved ${saved.n} shared item${saved.n === 1 ? '' : 's'}`, 'ok', { label: 'View', href: '#/library?c=new' })
       } while (queued)
     } finally {
       draining = false

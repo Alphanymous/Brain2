@@ -15,6 +15,25 @@ const PICTURE_LINE = new RegExp(`^!\\[[^\\]\\n]*\\]\\(${IMAGE_SCHEME}${ID}\\)$`)
 const IMAGE_LINK_RE = new RegExp(`!\\[([^\\]\\n]*)\\]\\(${IMAGE_SCHEME}[^)\\s]*\\)`, 'g')
 /** Names phones and clipboards give pictures; they say nothing, so the description becomes "Picture". */
 const GENERIC_NAME = /^(image|img|picture|pasted image|clipboard|photo)(\s*\d+)?$/i
+const IMAGE_EXT = /\.(png|jpe?g|gif|webp|avif|bmp|svg)$/i
+
+/** Pictures the app can store in a note. HEIC is excluded: Chromium cannot show it. */
+export function isImageFile(name: string, mime = ''): boolean {
+  if (/^image\/hei[cf]/i.test(mime) || /\.hei[cf]$/i.test(name)) return false
+  if (mime.toLowerCase().startsWith('image/')) return true
+  return IMAGE_EXT.test(name)
+}
+
+/**
+ * A capture whose body is pictures (and maybe a short caption), not a written note that happens to include a figure.
+ * Several pictures with a caption still count; a long illustrated note does not.
+ */
+export function isPictureLed(content: string): boolean {
+  const count = imageIds(content).length
+  if (!count) return false
+  const chars = withoutImageLinks(content).replace(/\s+/g, ' ').trim().length
+  return count >= 2 ? chars < 2000 : chars < 240
+}
 
 export const isImageId = (id: string): boolean => ID_ONLY.test(id)
 

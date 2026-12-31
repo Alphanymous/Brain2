@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GraphData, GraphNode } from '../core/types'
 import { GraphCanvas, type GraphHandle } from './GraphCanvas'
+import { DEFAULT_DISPLAY } from './graphSettings'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -250,6 +251,62 @@ describe('GraphCanvas (cloud)', () => {
     act(() => flush(10))
     act(() => ref.current!.focusRegion(''))
     expect(onSelect).not.toHaveBeenCalled()
+    act(() => root.unmount())
+  })
+})
+
+describe('GraphCanvas (3D Space)', () => {
+  const space = { view: 'space' as const, display: DEFAULT_DISPLAY }
+
+  it.each([0, 1, 50])('renders %i nodes in Space without throwing', (count) => {
+    const { root } = mount(vault(count), space)
+    expect(() => act(() => flush(40))).not.toThrow()
+    act(() => root.unmount())
+  })
+
+  it('orbits on drag, and a tap still selects a note', () => {
+    const onSelect = vi.fn()
+    const { root, host } = mount(vault(50), { ...space, onSelect })
+    act(() => flush(80))
+    const canvas = host.querySelector('canvas')!
+    const pointer = (type: string, x: number, y: number) => {
+      const e = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: type === 'pointermove' ? -1 : 0 })
+      Object.defineProperties(e, { pointerId: { value: 1 }, pointerType: { value: 'mouse' } })
+      act(() => {
+        canvas.dispatchEvent(e)
+        flush(1)
+      })
+    }
+    type P = { id: string; x: number; y: number; r: number }
+    const nodes = () => (window as { __graphNodes?: () => P[] }).__graphNodes!()
+    pointer('pointerdown', 400, 300)
+    pointer('pointermove', 460, 310)
+    pointer('pointerup', 460, 310)
+    expect(onSelect).not.toHaveBeenCalled()
+    // Positions move with the orbit; pick a star from the new frame.
+    const target = nodes().filter((n) => n.x > 80 && n.x < 720 && n.y > 80 && n.y < 520).sort((a, b) => b.r - a.r)[0]
+    pointer('pointerdown', target.x, target.y)
+    pointer('pointerup', target.x, target.y)
+    expect(onSelect).toHaveBeenCalled()
+    act(() => root.unmount())
+  })
+
+  it('with reduced motion, stops asking for frames once settled and idle', () => {
+    reduced = true
+    const { root } = mount(vault(40), space)
+    act(() => flush(80))
+    expect(frames.size).toBe(0)
+    act(() => root.unmount())
+  })
+
+  it('switching Space → Cloud → Atlas does not throw', () => {
+    const { root, host } = mount(vault(30), space)
+    act(() => flush(20))
+    act(() => root.render(createElement(GraphCanvas, { data: vault(30), selectedId: null, onSelect: () => {}, onOpen: () => {}, view: 'cloud', display: DEFAULT_DISPLAY })))
+    expect(() => act(() => flush(15))).not.toThrow()
+    act(() => root.render(createElement(GraphCanvas, { data: vault(30), selectedId: null, onSelect: () => {}, onOpen: () => {}, view: 'atlas', display: DEFAULT_DISPLAY })))
+    expect(() => act(() => flush(15))).not.toThrow()
+    void host
     act(() => root.unmount())
   })
 })

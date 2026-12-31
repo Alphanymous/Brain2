@@ -1,5 +1,6 @@
-import type { Item, ItemType, Suggestion } from './types'
+import { imageIds, isImageFile, isPictureLed } from './images'
 import { firstHeading, frontmatterTags, parseFrontmatter, parseInlineTags, titleFromFileName, words } from './markdown'
+import type { Item, ItemType, Suggestion } from './types'
 
 /** Topic dictionary: folder name -> trigger keywords (lowercase, prefix-matched). */
 export const TOPICS: Record<string, string[]> = {
@@ -228,9 +229,16 @@ export function classify(input: ClassifyInput, ctx: ClassifyContext = {}): Sugge
     confidence = Math.max(confidence, 0.75)
   }
   if (!folder) {
-    folder = type === 'web' ? 'Reading' : type === 'pdf' ? 'Documents' : type === 'file' ? 'Files' : 'Notes'
-    folderReason = `default for ${type}`
-    confidence = 0.3
+    const pictures = imageIds(input.content).length
+    if (isPictureLed(input.content) || (type === 'file' && isImageFile(input.fileName ?? '', input.mime ?? ''))) {
+      folder = 'Pictures'
+      folderReason = pictures >= 2 ? 'picture carousel' : 'picture'
+      confidence = 0.65
+    } else {
+      folder = type === 'web' ? 'Reading' : type === 'pdf' ? 'Documents' : type === 'file' ? 'Files' : 'Notes'
+      folderReason = `default for ${type}`
+      confidence = 0.3
+    }
   }
 
   // --- tags ---
@@ -240,6 +248,7 @@ export function classify(input: ClassifyInput, ctx: ClassifyContext = {}): Sugge
   const domain = domainOf(input.url)
   if (domain) auto.add(domain.split('.').slice(-2, -1)[0] ?? domain)
   if (type === 'prompt') auto.add('prompt')
+  if (isPictureLed(input.content) && imageIds(input.content).length >= 2) auto.add('carousel')
   if (topics[0] && topics[0].score >= 2) for (const h of topics[0].hits.slice(0, 2)) auto.add(h.replace(/\s+/g, '-'))
   const known = new Set((ctx.items ?? []).filter((i) => !i.deleted).flatMap((i) => i.tags))
   for (const k of keywords) if (known.has(k)) auto.add(k)
