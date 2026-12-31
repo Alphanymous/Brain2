@@ -85,4 +85,18 @@ describe('captureImageWithOCR', () => {
     expect(recognizeImage).not.toHaveBeenCalled()
     expect(createItem).not.toHaveBeenCalled()
   })
+
+  it('formats OCR text into structured Markdown before saving', async () => {
+    recognizeImage.mockResolvedValue(
+      'How to pair the phone\nOpen Mindvault on the computer\nOpen Settings then Sync\nScan the QR code',
+    )
+
+    const result = await captureImageWithOCR(picked())
+
+    expect(result.item?.content).toContain('# How to pair the phone')
+    expect(result.item?.content).toContain('1. Open Mindvault on the computer')
+    expect(result.item?.content).toContain('2. Open Settings then Sync')
+    expect(result.item?.content).toContain('3. Scan the QR code')
+    expect(result.item?.content).toContain('*Text read from an image (OCR)*')
+  })
 })

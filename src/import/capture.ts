@@ -97,7 +97,7 @@ export async function captureFile(picked: File): Promise<CaptureResult> {
       const item = await createItem({
         type: 'pdf',
         title: title ?? titleFromFileName(name),
-        content: text || `PDF file: ${name}`,
+        content: text ? autoFormat(text) : `PDF file: ${name}`,
         fileName: name,
         mime: 'application/pdf',
         size: file.size,
@@ -214,7 +214,7 @@ export async function captureImageWithOCR(image: File | Blob, title?: string): P
     const item = await createItem({
       type: 'note',
       title: title || titleFromFileName(name),
-      content: `${text}
+      content: `${autoFormat(text)}
 
 ---
 *Text read from an image (OCR)*`,
