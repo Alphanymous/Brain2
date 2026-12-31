@@ -49,14 +49,41 @@ describe('layoutOcr on a single-column document', () => {
 })
 
 describe('layoutOcr details', () => {
+  it('does not glue short stacked lines into one paragraph', () => {
+    const md = layoutOcr([
+      w('How', 0, 0, 30, 12), w('to', 35, 0, 55, 12), w('pair', 60, 0, 100, 12),
+      w('Open', 0, 20, 40, 32), w('Mindvault', 45, 20, 130, 32),
+      w('Scan', 0, 40, 40, 52), w('the', 45, 40, 70, 52), w('code', 75, 40, 115, 52),
+    ])
+    expect(md).not.toMatch(/pair Open/)
+    expect(md).toMatch(/How to pair/)
+    expect(md).toMatch(/Open Mindvault/)
+    expect(md.split('\n').filter(Boolean).length).toBeGreaterThanOrEqual(3)
+  })
+
   it('joins a word split by a hyphen at the end of a line', () => {
     const md = layoutOcr([w('This', 0, 0, 40, 12), w('exam-', 45, 0, 90, 12), w('ple', 0, 18, 25, 30), w('works.', 30, 18, 80, 30)])
     expect(md).toBe('This example works.')
   })
 
+  it('joins a hyphenated Spanish word across lines', () => {
+    const md = layoutOcr([
+      w('La', 0, 0, 20, 12),
+      w('informa-', 25, 0, 90, 12),
+      w('ción', 0, 18, 35, 30),
+      w('llegó.', 40, 18, 90, 30),
+    ])
+    expect(md).toBe('La información llegó.')
+  })
+
   it('drops low-confidence noise that is not a bullet', () => {
     const md = layoutOcr([w('~j', 0, 0, 10, 12, 20), w('Hello', 20, 0, 60, 12), w('world', 65, 0, 110, 12)])
     expect(md).toBe('Hello world')
+  })
+
+  it('keeps slightly uncertain words that are still letters', () => {
+    const md = layoutOcr([w('Hello', 0, 0, 40, 12), w('mañana', 45, 0, 110, 12, 40)])
+    expect(md).toBe('Hello mañana')
   })
 
   it('escapes text that would otherwise turn into Markdown', () => {
@@ -66,5 +93,31 @@ describe('layoutOcr details', () => {
 
   it('returns an empty string when nothing was read', () => {
     expect(layoutOcr([])).toBe('')
+  })
+
+  it('renders aligned columns as a Markdown table', () => {
+    const md = layoutOcr([
+      w('Name', 0, 0, 40, 12), w('Qty', 100, 0, 130, 12), w('City', 180, 0, 220, 12),
+      w('Milk', 0, 20, 40, 32), w('2', 100, 20, 115, 32), w('Madrid', 180, 20, 230, 32),
+      w('Eggs', 0, 40, 40, 52), w('12', 100, 40, 125, 52), w('Porto', 180, 40, 220, 52),
+    ])
+    expect(md).toMatch(/^\| Name \| Qty \| City \|$/m)
+    expect(md).toMatch(/^\| --- \| --- \| --- \|$/m)
+    expect(md).toMatch(/^\| Milk \| 2 \| Madrid \|$/m)
+    expect(md).toMatch(/^\| Eggs \| 12 \| Porto \|$/m)
+  })
+
+  it('keeps a full-width headline above both columns instead of splitting it', () => {
+    const md = layoutOcr([
+      w('SPACED', 0, 0, 90, 28),
+      w('REPETITION', 150, 0, 280, 28),
+      w('Left', 0, 40, 40, 52),
+      w('column', 45, 40, 95, 52),
+      w('Right', 160, 40, 210, 52),
+      w('aside', 215, 40, 265, 52),
+    ])
+    expect(md).toMatch(/SPACED REPETITION/)
+    expect(md.indexOf('SPACED REPETITION')).toBeLessThan(md.indexOf('Left'))
+    expect(md.indexOf('Left')).toBeLessThan(md.indexOf('Right'))
   })
 })

@@ -6,6 +6,7 @@ import type { Item } from '../core/types'
 import { createItem, saveImage } from '../data/store'
 import { shrinkPicture } from '../ui/shrinkPicture'
 import { recognizeImage } from './ocr'
+import { ocrPdfPages, shouldOcrPdfText } from './ocrPdf'
 import { extractPdf } from './pdf'
 import { copyToMemory } from '../core/memoryBlob'
 import type { ClipPayload } from '../sync/pairing'
@@ -14,7 +15,7 @@ import { logError } from '../data/errorLog'
 import { clipFromHtml, fetchHtml, normalizeUrl } from './web'
 
 /** What a capture is doing right now, shown on the Save button so a slow step is visible. */
-export type CaptureStep = 'download' | 'read' | 'save'
+export type CaptureStep = 'download' | 'read' | 'save' | 'ocr'
 
 export interface CaptureResult {
   item?: Item
@@ -79,6 +80,7 @@ async function withKnownType(file: File): Promise<File> {
 }
 
 const GENERIC_PICTURE = /^(image|img|picture|pasted image|clipboard|photo)(\s*\d+)?$/i
+const GENERIC_OCR_TITLE = /^(screenshot|image|img|picture|pasted image|clipboard|photo)(\s*\d+)?$/i
 
 function pictureTitle(files: File[], caption?: { text?: string; title?: string }): string {
   const titled = caption?.title?.trim()
@@ -114,22 +116,28 @@ export async function capturePictures(images: File[], caption?: { text?: string;
 }
 
 /** Save a dropped, pasted or shared batch: several pictures become one carousel note. */
-export async function captureFiles(files: File[], caption?: { text?: string; title?: string }): Promise<CaptureResult[]> {
+export async function captureFiles(files: File[], caption?: { text?: string; title?: string }, onStep?: (step: CaptureStep) => void): Promise<CaptureResult[]> {
   const images = files.filter((f) => isImageFile(f.name, f.type))
   const others = files.filter((f) => !isImageFile(f.name, f.type))
   const results: CaptureResult[] = []
-  if (images.length) results.push(await capturePictures(images, caption))
-  for (const f of others) results.push(await captureFile(f))
+  const hasCaption = !!(caption?.text?.trim() || caption?.title?.trim())
+  if (images.length === 1 && !hasCaption) {
+    results.push(await captureImageWithOCR(images[0], undefined, { fallback: 'picture', onStep }))
+  } else if (images.length) {
+    results.push(await capturePictures(images, caption))
+  }
+  for (const f of others) results.push(await captureFile(f, onStep))
   return results
 }
 
-export async function captureFile(picked: File): Promise<CaptureResult> {
+export async function captureFile(picked: File, onStep?: (step: CaptureStep) => void): Promise<CaptureResult> {
   const file = await withKnownType(picked)
   const name = file.name
   const lower = name.toLowerCase()
   try {
     if (file.type === 'application/pdf' || lower.endsWith('.pdf')) {
-      const buf = await file.arrayBuffer()
+      const stored = await copyToMemory(file, file.type || 'application/pdf')
+      const buf = await stored.arrayBuffer()
       let text = ''
       let title: string | undefined
       let warning: string | undefined
@@ -137,22 +145,35 @@ export async function captureFile(picked: File): Promise<CaptureResult> {
         const r = await extractPdf(buf)
         text = r.text
         title = r.title
-        if (!text) warning = 'This PDF has no selectable text (scanned?). Saved the original only.'
       } catch {
         warning = 'Could not read the PDF text. Saved the original only.'
       }
+      if (shouldOcrPdfText(text)) {
+        onStep?.('ocr')
+        try {
+          const ocr = await ocrPdfPages(buf)
+          if (ocr) {
+            text = ocr
+            warning = 'This PDF had no selectable text. Text was read from the pages.'
+          } else if (!text) {
+            warning = warning ?? 'This PDF has no selectable text (scanned?). Saved the original only.'
+          }
+        } catch {
+          warning = warning ?? 'Could not read the PDF text. Saved the original only.'
+        }
+      }
       const item = await createItem({
         type: 'pdf',
-        title: title ?? titleFromFileName(name),
+        title: title ?? firstHeading(text) ?? titleFromFileName(name),
         content: text ? autoFormat(text) : `PDF file: ${name}`,
         fileName: name,
         mime: 'application/pdf',
-        size: file.size,
-        blob: file,
+        size: stored.size,
+        blob: stored,
       })
       return { item, warning }
     }
-    if (isImageFile(file.name, file.type)) return capturePictures([file])
+    if (isImageFile(file.name, file.type)) return captureImageWithOCR(file, undefined, { fallback: 'picture', onStep })
     if (/\.(md|markdown|txt)$/.test(lower) || file.type.startsWith('text/')) {
       const raw = await file.text()
       // Only plain text gets a Markdown shape. Markdown, CSV, HTML and code files are kept exactly as written.
@@ -236,7 +257,11 @@ export async function captureScreenshot(image: File | Blob, title?: string, file
   }
 }
 
-export async function captureImageWithOCR(image: File | Blob, title?: string): Promise<CaptureResult> {
+export async function captureImageWithOCR(
+  image: File | Blob,
+  title?: string,
+  opts?: { fallback?: 'file' | 'picture'; onStep?: (step: CaptureStep) => void },
+): Promise<CaptureResult> {
   const name = (image instanceof File && image.name) || 'screenshot.png'
   // Read the picked image once, up front: OCR and storage both use this in-memory copy, so a file that changes
   // or disappears after it was picked can't fail the save with "Failed to write blobs" (core/memoryBlob).
@@ -246,23 +271,22 @@ export async function captureImageWithOCR(image: File | Blob, title?: string): P
   } catch (e) {
     return { error: e instanceof Error ? e.message : String(e) }
   }
+  opts?.onStep?.('ocr')
   let text = ''
   try {
     text = await recognizeImage(file)
   } catch (e) {
-    // Keep the picture even when reading it fails.
-    const saved = await captureScreenshot(file, title, name)
-    return saved.item ? { item: saved.item, warning: `Could not read text from the image (${e instanceof Error ? e.message : String(e)}). Saved the image only.` } : saved
+    return fallbackImage(file, name, title, opts?.fallback, `Could not read text from the image (${e instanceof Error ? e.message : String(e)}).`)
   }
   if (!text) {
-    const saved = await captureScreenshot(file, title, name)
-    return saved.item ? { item: saved.item, warning: 'No text found in the image. Saved the image only.' } : saved
+    return fallbackImage(file, name, title, opts?.fallback, 'No text found in the image.')
   }
   try {
+    const formatted = autoFormat(text)
     const item = await createItem({
       type: 'note',
-      title: title || titleFromFileName(name),
-      content: `${autoFormat(text)}
+      title: ocrNoteTitle(title, formatted, name),
+      content: `${formatted}
 
 ---
 *Text read from an image (OCR)*`,
@@ -275,4 +299,30 @@ export async function captureImageWithOCR(image: File | Blob, title?: string): P
   } catch (e) {
     return { error: `OCR failed: ${e instanceof Error ? e.message : String(e)}` }
   }
+}
+
+function ocrNoteTitle(given: string | undefined, formatted: string, fileName: string): string | undefined {
+  const heading = firstHeading(formatted)
+  if (heading) return heading
+  const t = given?.trim()
+  if (t && !GENERIC_OCR_TITLE.test(t)) return t
+  const fromName = titleFromFileName(fileName)
+  if (fromName && !GENERIC_OCR_TITLE.test(fromName) && !GENERIC_PICTURE.test(fromName)) return fromName
+  return t
+}
+
+async function fallbackImage(
+  file: Blob,
+  name: string,
+  title: string | undefined,
+  fallback: 'file' | 'picture' | undefined,
+  reason: string,
+): Promise<CaptureResult> {
+  if (fallback === 'picture') {
+    const pic = new File([file], name, { type: file.type || 'image/png' })
+    const saved = await capturePictures([pic])
+    return saved.item ? { item: saved.item, warning: `${reason} Saved the picture.` } : saved
+  }
+  const saved = await captureScreenshot(file, title, name)
+  return saved.item ? { item: saved.item, warning: `${reason} Saved the image only.` } : saved
 }

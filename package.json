@@ -44,6 +44,7 @@
   "devDependencies": {
     "@capacitor/cli": "^8.5.3",
     "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/spa": "^1.0.0",
     "@types/d3-force": "^3.0.10",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
