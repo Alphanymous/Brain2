@@ -2,7 +2,7 @@
  * "Tidy up vault": finds what makes a vault noisy and plans the clean-up. Pure, so it can be tested and shown to
  * the user as counts before anything changes.
  */
-import { autoFormat, hasMarkdown } from './autoFormat'
+import { autoFormat } from './autoFormat'
 import { classify, TOPICS } from './classify'
 import { CATCH_ALL_FOLDERS } from './library'
 import { frontmatterTags, parseFrontmatter, parseInlineTags } from './markdown'
@@ -100,7 +100,7 @@ export function planTidy(items: Item[]): TidyPlan {
 
   const formatted = new Map<string, string>()
   for (const i of live) {
-    if (i.type !== 'note' || hasMarkdown(i.content)) continue
+    if (i.type !== 'note') continue
     const next = autoFormat(i.content)
     if (next !== i.content.trim()) formatted.set(i.id, next)
   }

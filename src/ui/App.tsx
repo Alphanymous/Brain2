@@ -7,6 +7,8 @@ import { fileWaitingItems, useAppState } from '../data/store'
 import { allCollections, useUsage } from '../data/usage'
 import { captureFiles, captureShared } from '../import/capture'
 import { initNativeShare } from '../import/nativeShare'
+import { parseShared, takeShareSearch } from '../import/shared'
+import { claimShareImport, shareNoteImportKey } from '../import/sharePlan'
 import { syncNow } from '../sync/drive'
 import { isSignedIn } from '../sync/google'
 import { startFolderAutoSync } from '../sync/folder'
@@ -172,13 +174,19 @@ export function App() {
   // PWA share target (?title=&text=&url=) — iOS/Android installed PWA. Keep this GET path as-is.
   // Native APK share sheet is initNativeShare(), below.
   useEffect(() => {
-    const q = new URLSearchParams(location.search)
-    if (q.has('url') || q.has('text') || q.has('title')) {
+    const input = takeShareSearch(location.search)
+    if (input) {
       history.replaceState(null, '', location.pathname + location.hash)
-      void captureShared({ title: q.get('title'), text: q.get('text'), url: q.get('url') }).then((r) => {
-        if (r.item) toast('Saved', r.warning ? 'warn' : 'ok', { label: 'View', href: '#/library?c=new' })
-        else if (r.error) toast(r.error, 'error')
-      })
+      const parsed = parseShared(input)
+      const key = parsed
+        ? shareNoteImportKey(parsed.kind === 'url' ? { text: parsed.url, title: parsed.title } : { text: parsed.text, title: parsed.title })
+        : ''
+      if (!key || claimShareImport(key)) {
+        void captureShared(input).then((r) => {
+          if (r.item) toast('Saved', r.warning ? 'warn' : 'ok', { label: 'View', href: '#/library?c=new' })
+          else if (r.error) toast(r.error, 'error')
+        })
+      }
     }
     return initNativeShare()
   }, [])

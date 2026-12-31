@@ -1,5 +1,7 @@
 # Google Drive sync: create your OAuth client ID
 
+Brain2 is the product name. Register the OAuth app as **Mindvault** (the shipped package name) unless you have already renamed it.
+
 > **Easiest path:** open **Settings → Sync** in the app. It shows these same steps with direct links, the exact address to register, a check that your client ID is well formed, a **Sign in with Google** button and a built-in connection test. This page is the long version.
 >
 > **About passwords:** Google does not let apps ask for a username and password, and Mindvault never sees yours. "Sign in with Google" opens Google's own sign-in window (OAuth), you log in there, and Google hands the app a short-lived permission to use its private Drive folder. That is the only supported way, and it is also the safest.
