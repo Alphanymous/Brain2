@@ -12,6 +12,7 @@ import { useDictation } from './useDictation'
 const STEP_LABEL: Record<CaptureStep, string> = {
   download: 'Downloading page\u2026',
   read: 'Reading page\u2026',
+  ocr: 'Reading text\u2026',
   save: 'Saving\u2026',
 }
 
@@ -46,11 +47,11 @@ export function Capture({ onClose, initial = '', dictate = false }: { onClose():
     try {
       const hasImages = files.some((f) => isImageFile(f.name, f.type))
       if (text.trim() && files.length && hasImages) {
-        results.push(...await captureFiles(files, { text }))
+        results.push(...await captureFiles(files, { text }, setStep))
       } else {
         if (text.trim()) results.push(await captureText(text, setStep))
         setStep('save')
-        if (files.length) results.push(...await captureFiles(files))
+        if (files.length) results.push(...await captureFiles(files, undefined, setStep))
       }
     } catch (e) {
       // Nothing may fail silently: say what broke and keep the text so it can be saved again.
@@ -75,7 +76,7 @@ export function Capture({ onClose, initial = '', dictate = false }: { onClose():
     if (ocrBusy) return
     setOcrBusy(true)
     try {
-      const result = await captureImageWithOCR(file, 'Screenshot')
+      const result = await captureImageWithOCR(file)
       if (result.item) {
         if (result.warning) toast(result.warning, 'warn')
         else toast('Image saved with its text', 'ok', { label: 'View', href: '#/library?c=new' })

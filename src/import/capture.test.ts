@@ -2,10 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { imageIds } from '../core/images'
 import type { NewItemInput } from '../data/store'
 
-const { createItem, recognizeImage, saveImage } = vi.hoisted(() => ({
+const { createItem, recognizeImage, saveImage, extractPdf, ocrPdfPages } = vi.hoisted(() => ({
   createItem: vi.fn(),
   recognizeImage: vi.fn(),
   saveImage: vi.fn(),
+  extractPdf: vi.fn(),
+  ocrPdfPages: vi.fn(),
 }))
 
 // In Chromium a picked File only points at the file on disk (or a phone's content:// URI). IndexedDB copies it
@@ -20,9 +22,11 @@ vi.mock('../data/store', () => ({
   saveImage: (file: Blob) => saveImage(file),
 }))
 vi.mock('./ocr', () => ({ recognizeImage }))
+vi.mock('./pdf', () => ({ extractPdf }))
+vi.mock('./ocrPdf', () => ({ ocrPdfPages, shouldOcrPdfText: (text: string) => text.replace(/\s+/g, '').length < 40 }))
 vi.mock('../data/errorLog', () => ({ logError: vi.fn() }))
 
-const { captureImageWithOCR, captureFiles, captureText } = await import('./capture')
+const { captureImageWithOCR, captureFiles, captureFile, captureText } = await import('./capture')
 
 const PNG = [137, 80, 78, 71, 13, 10, 26, 10]
 const picked = () => new File([new Uint8Array(PNG)], 'IMG_0042.png', { type: 'image/png' })
@@ -103,6 +107,15 @@ describe('captureImageWithOCR', () => {
     expect(result.item?.content).toContain('3. Scan the QR code')
     expect(result.item?.content).toContain('*Text read from an image (OCR)*')
   })
+
+  it('titles the note from the first heading instead of Screenshot or the file name', async () => {
+    recognizeImage.mockResolvedValue('# Meeting notes\n\nWe agreed on the budget.')
+
+    const result = await captureImageWithOCR(picked(), 'Screenshot')
+
+    expect(createItem.mock.calls.at(-1)?.[0].title).toBe('Meeting notes')
+    expect(result.item?.title).toBe('Meeting notes')
+  })
 })
 
 describe('captureText paste of the same URL', () => {
@@ -127,6 +140,9 @@ describe('captureFiles', () => {
   beforeEach(() => {
     createItem.mockClear()
     saveImage.mockReset()
+    recognizeImage.mockReset()
+    extractPdf.mockReset()
+    ocrPdfPages.mockReset()
     let n = 0
     saveImage.mockImplementation(async () => `img${String(++n).padStart(4, '0')}`)
   })
@@ -151,12 +167,31 @@ describe('captureFiles', () => {
     expect(imageIds(input.content)).toHaveLength(2)
   })
 
-  it('saves a single image as one picture note', async () => {
+  it('reads text from a single dropped image instead of saving it as a picture-only note', async () => {
+    recognizeImage.mockResolvedValue('Shopping list\nmilk\neggs\nolive oil')
+
     const results = await captureFiles([picked()])
+
     expect(results).toHaveLength(1)
+    expect(recognizeImage).toHaveBeenCalled()
+    const input = createItem.mock.calls[0][0] as NewItemInput
+    expect(input.title).toBe('Shopping list')
+    expect(input.content).toContain('- milk')
+    expect(input.content).toContain('*Text read from an image (OCR)*')
+    expect(saveImage).not.toHaveBeenCalled()
+  })
+
+  it('keeps a single image as a picture note when the user already wrote a caption', async () => {
+    await captureFiles([picked()], { text: 'Trip photos' })
+    expect(recognizeImage).not.toHaveBeenCalled()
     const input = createItem.mock.calls[0][0] as NewItemInput
     expect(imageIds(input.content)).toEqual(['img0001'])
-    expect(input.title).toBe('Picture')
+    expect(input.content).toContain('Trip photos')
+  })
+
+  it('does not OCR a carousel of several pictures', async () => {
+    await captureFiles([picked(), picked(), picked()])
+    expect(recognizeImage).not.toHaveBeenCalled()
   })
 
   it('keeps mixed shares as a carousel plus the other files', async () => {
@@ -168,3 +203,36 @@ describe('captureFiles', () => {
     expect(saved.some((n) => n.fileName === 'notes.txt')).toBe(true)
   })
 })
+
+describe('captureFile scanned PDF', () => {
+  beforeEach(() => {
+    createItem.mockClear()
+    extractPdf.mockReset()
+    ocrPdfPages.mockReset()
+    recognizeImage.mockReset()
+  })
+
+  it('OCRs pages when the PDF has no selectable text', async () => {
+    extractPdf.mockResolvedValue({ text: '', pages: 1 })
+    ocrPdfPages.mockResolvedValue('# Scanned minutes\n\nAction: send the agenda.')
+    const pdf = new File([new Uint8Array([37, 80, 68, 70])], 'scan.pdf', { type: 'application/pdf' })
+
+    const result = await captureFile(pdf)
+
+    expect(ocrPdfPages).toHaveBeenCalled()
+    expect(result.item?.content).toContain('# Scanned minutes')
+    expect(result.warning).toMatch(/read from the pages/i)
+  })
+
+  it('does not OCR a PDF that already has a text layer', async () => {
+    extractPdf.mockResolvedValue({ text: 'A full page of selectable meeting notes about onboarding.', title: 'Notes', pages: 1 })
+    const pdf = new File([new Uint8Array([37, 80, 68, 70])], 'notes.pdf', { type: 'application/pdf' })
+
+    const result = await captureFile(pdf)
+
+    expect(ocrPdfPages).not.toHaveBeenCalled()
+    expect(result.item?.content).toContain('selectable meeting notes')
+    expect(result.warning).toBeUndefined()
+  })
+})
+

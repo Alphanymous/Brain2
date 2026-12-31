@@ -23,7 +23,7 @@ interface Line {
 /** Glyphs Tesseract reports for list bullets (it often reads a round bullet as «, + or *). */
 const BULLET = /^[•●○◦▪■□‣⁃∙·«»+*–—-]$/
 const NUMBERED = /^\(?\d{1,3}[.)]$/
-const MIN_CONFIDENCE = 50
+const MIN_CONFIDENCE = 35
 
 const height = (b: { y0: number; y1: number }) => b.y1 - b.y0
 const median = (xs: number[]) => {
@@ -58,6 +58,10 @@ function toLines(words: OcrWord[]): Line[] {
   for (const row of rows) {
     row.sort((a, b) => a.bbox.x0 - b.bbox.x0)
     const rowHeight = Math.max(...row.map((w) => height(w.bbox)))
+    if (isLikelyTableRow(row, rowHeight)) {
+      lines.push(makeLine(row))
+      continue
+    }
     let current: OcrWord[] = [row[0]]
     for (let i = 1; i < row.length; i++) {
       const gap = row[i].bbox.x0 - row[i - 1].bbox.x1
@@ -70,6 +74,49 @@ function toLines(words: OcrWord[]): Line[] {
     lines.push(makeLine(current))
   }
   return lines
+}
+
+/** Three or more short cells in a row: keep them together so they can become a Markdown table. */
+function isLikelyTableRow(row: OcrWord[], rowHeight: number): boolean {
+  const cells = splitRowCells(row, rowHeight * 1.5)
+  return cells.length >= 3 && cells.every((c) => c.length <= 5)
+}
+
+function splitRowCells(row: OcrWord[], minGap: number): OcrWord[][] {
+  const cells: OcrWord[][] = []
+  let current: OcrWord[] = [row[0]]
+  for (let i = 1; i < row.length; i++) {
+    const gap = row[i].bbox.x0 - row[i - 1].bbox.x1
+    if (gap > minGap) {
+      cells.push(current)
+      current = []
+    }
+    current.push(row[i])
+  }
+  cells.push(current)
+  return cells
+}
+
+/** Newspaper-style heads sit on one row but a gutter gap splits them; join those back. */
+function mergeSpanningHeadlines(lines: Line[], bodyHeight: number): Line[] {
+  if (lines.length < 2) return lines
+  const pageWidth = Math.max(...lines.map((l) => l.x1)) - Math.min(...lines.map((l) => l.x0))
+  const center = (l: Line) => (l.y0 + l.y1) / 2
+  const groups: Line[][] = []
+  for (const line of [...lines].sort((a, b) => center(a) - center(b) || a.x0 - b.x0)) {
+    const g = groups.find((r) => Math.abs(center(r[0]) - center(line)) < Math.min(height(r[0]), height(line)) * 0.5)
+    if (g) g.push(line)
+    else groups.push([line])
+  }
+  const out: Line[] = []
+  for (const g of groups) {
+    g.sort((a, b) => a.x0 - b.x0)
+    const span = Math.max(...g.map((l) => l.x1)) - Math.min(...g.map((l) => l.x0))
+    const heading = g.every((l) => height(l) >= bodyHeight * 1.18)
+    if (g.length > 1 && heading && span > pageWidth * 0.65) out.push(makeLine(g.flatMap((l) => l.words)))
+    else out.push(...g)
+  }
+  return out.sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0)
 }
 
 /**
@@ -140,7 +187,7 @@ function joinLines(parts: string[]): string {
   let out = ''
   for (const part of parts) {
     if (!out) out = part
-    else if (/[A-Za-z]-$/.test(out) && /^[a-z]/.test(part)) out = out.slice(0, -1) + part
+    else if (/\p{L}-$/u.test(out) && /^\p{Ll}/u.test(part)) out = out.slice(0, -1) + part
     else out += ' ' + part
   }
   return out
@@ -150,20 +197,36 @@ function joinLines(parts: string[]): string {
 const escapeStart = (text: string) => text.replace(/^([#>|])/, '\\$1')
 
 interface Block {
-  kind: 'para' | 'heading' | 'bullet' | 'numbered'
+  kind: 'para' | 'heading' | 'bullet' | 'numbered' | 'table'
   level?: number
   marker?: string
   lines: Line[]
+  cells?: string[][]
+}
+
+function cellTexts(line: Line, minGap: number): string[] {
+  return splitRowCells(line.words, minGap).map((c) => c.map((w) => w.text).join(' '))
+}
+
+function isWrappedContinuation(prevLine: Line, line: Line): boolean {
+  const prevText = lineText(prevLine)
+  const thisText = lineText(line)
+  if (/\p{L}-$/u.test(prevText) && /^\p{Ll}/u.test(thisText)) return true
+  const prevWords = prevText.split(/\s+/).filter(Boolean).length
+  const thisWords = thisText.split(/\s+/).filter(Boolean).length
+  if (prevWords <= 8 && thisWords <= 8) return false
+  return /^\p{Ll}/u.test(thisText) && !/[.!?:]$/.test(prevText)
 }
 
 function toBlocks(column: Line[], bodyHeight: number, bodyLetter: number): Block[] {
   const blocks: Block[] = []
+  const minGap = Math.max(bodyHeight * 1.4, bodyLetter * 3)
   const headingLevel = (l: Line) => {
     if (l.words.length > 15) return 0
     const ratio = Math.max(height(l) / bodyHeight, bodyLetter ? letterWidth(l) / bodyLetter : 0)
     return ratio >= 1.6 ? 1 : ratio >= 1.18 ? 2 : 0
   }
-  for (const line of column) {
+  const addLine = (line: Line) => {
     const first = line.words[0].text
     const level = headingLevel(line)
     const prev = blocks[blocks.length - 1]
@@ -171,27 +234,58 @@ function toBlocks(column: Line[], bodyHeight: number, bodyLetter: number): Block
     const gap = prevLine ? line.y0 - prevLine.y1 : Infinity
     if (BULLET.test(first) && line.words.length > 1) {
       blocks.push({ kind: 'bullet', lines: [{ ...line, words: line.words.slice(1) }] })
-      continue
+      return
     }
     if (NUMBERED.test(first) && line.words.length > 1) {
       blocks.push({ kind: 'numbered', marker: first.replace(/[()]/g, '').replace(/\)$/, '.'), lines: [{ ...line, words: line.words.slice(1) }] })
-      continue
+      return
     }
     if (level) {
       if (prev?.kind === 'heading' && prev.level === level && gap < bodyHeight) prev.lines.push(line)
       else blocks.push({ kind: 'heading', level, lines: [line] })
-      continue
+      return
     }
-    // A wrapped line continues the paragraph or list item above it when it sits close underneath.
-    const continues = prev && prev.kind !== 'heading' && gap < bodyHeight * 0.9
+    // Wrapped body lines sit close and continue a sentence; short stacked items (steps, groceries) must stay separate.
+    const gapClose = gap < bodyHeight * 0.9
+    const wrapped = prevLine ? isWrappedContinuation(prevLine, line) : false
     const listContinuation = prev && (prev.kind === 'bullet' || prev.kind === 'numbered') && Math.abs(line.x0 - prev.lines[0].x0) < bodyHeight
-    if (continues && (prev.kind === 'para' || listContinuation)) prev.lines.push(line)
+    if (gapClose && ((prev?.kind === 'para' && wrapped) || listContinuation)) prev.lines.push(line)
     else blocks.push({ kind: 'para', lines: [line] })
+  }
+  let i = 0
+  while (i < column.length) {
+    const cells = cellTexts(column[i], minGap)
+    if (cells.length >= 3) {
+      const rows = [column[i]]
+      const width = cells.length
+      while (i + rows.length < column.length) {
+        const next = cellTexts(column[i + rows.length], minGap)
+        if (next.length !== width) break
+        rows.push(column[i + rows.length])
+      }
+      if (rows.length >= 2) {
+        blocks.push({ kind: 'table', lines: rows, cells: rows.map((l) => cellTexts(l, minGap)) })
+        i += rows.length
+        continue
+      }
+    }
+    addLine(column[i])
+    i++
   }
   return blocks
 }
 
+function renderTable(cells: string[][]): string {
+  const cols = Math.max(...cells.map((r) => r.length))
+  const pad = (row: string[]) => Array.from({ length: cols }, (_, i) => (row[i] ?? '').replace(/\|/g, '\\|'))
+  const header = pad(cells[0])
+  const sep = header.map(() => '---')
+  const body = cells.slice(1).map((r) => pad(r))
+  return [`| ${header.join(' | ')} |`, `| ${sep.join(' | ')} |`, ...body.map((r) => `| ${r.join(' | ')} |`)].join('\n')
+}
+
 function render(block: Block): string {
+  if (block.kind === 'table') return renderTable(block.cells ?? [])
   const text = joinLines(block.lines.map(lineText))
   if (block.kind === 'heading') return `${'#'.repeat(block.level ?? 2)} ${text}`
   if (block.kind === 'bullet') return `- ${text}`
@@ -202,10 +296,11 @@ function render(block: Block): string {
 export function layoutOcr(words: OcrWord[]): string {
   const kept = words.filter((w) => w.text.trim() && (w.confidence >= MIN_CONFIDENCE || BULLET.test(w.text)) && (/[\p{L}\p{N}]/u.test(w.text) || BULLET.test(w.text)))
   if (!kept.length) return ''
-  const lines = toLines(kept)
+  const rawLines = toLines(kept)
   // Body text size: the typical line height, weighted by how many words share it.
-  const bodyHeight = median(lines.flatMap((l) => l.words.map(() => height(l))))
-  const bodyLetter = median(lines.flatMap((l) => l.words.map(() => letterWidth(l))))
+  const bodyHeight = median(rawLines.flatMap((l) => l.words.map(() => height(l))))
+  const bodyLetter = median(rawLines.flatMap((l) => l.words.map(() => letterWidth(l))))
+  const lines = mergeSpanningHeadlines(rawLines, bodyHeight)
   const out: string[] = []
   for (const column of orderIntoColumns(lines, bodyHeight)) {
     const blocks = toBlocks(column, bodyHeight, bodyLetter)

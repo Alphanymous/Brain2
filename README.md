@@ -46,7 +46,7 @@ v0.5.1 has notes, the graph, pictures and carousels, prompts, capture (including
 - **Keyboard-first**: `>` commands, `#` tags and `@` folders/collections inside search, vim-style `g h` / `g l` / `g g` / `c` / `n` / `p` shortcuts (`?` lists them), and **voice capture** (Dictate in Capture, or hold the + button on a phone).
 - **Android extras**: home-screen widget (Capture, Voice, Search, Prompts), long-press launcher shortcuts and the share sheet.
 
-- **Capture** (`Ctrl+N`, the + button, paste anywhere, drag files in, or the PWA share target): a link becomes a clipped web page (readable text + original link), a PDF has its text extracted and the original kept, Markdown/text files become notes, anything else is stored as a file, pasted text that reads like an AI prompt becomes a prompt. **Image to text** in Capture runs offline OCR on a screenshot or photo.
+- **Capture** (`Ctrl+N`, the + button, paste anywhere, drag files in, or the PWA share target): a link becomes a clipped web page (readable text + original link), a PDF has its text extracted and the original kept (scanned PDFs are OCR'd), Markdown/text files become notes, a single dropped or pasted image is OCR'd, several pictures become a carousel, anything else is stored as a file, pasted text that reads like an AI prompt becomes a prompt. **Image to text** in Capture runs the same offline OCR (English and Spanish) on a screenshot or photo.
 - **Auto-filing**: every capture gets a type, a folder and tags straight away, learned from the folders and tags you already use. New, unopened items show under **New** on Home and in the sidebar; change the folder or tags from the item itself.
 - **Prompts**: one-click copy, with `{{variables}}` filled from small input fields first.
 - **Notes**: Markdown with `[[wikilinks]]` (autocomplete after `[[`), `[[Note|alias]]`, `#tags`, backlinks panel, renaming a note updates links pointing at it, links to missing notes can be created in one click. Pictures and carousels go in the note as Markdown. **Earlier versions** on the note keep the last 20 texts on this device.
@@ -54,7 +54,7 @@ v0.5.1 has notes, the graph, pictures and carousels, prompts, capture (including
 - **Search**: `Ctrl+K` palette over titles, tags, folders and full text, plus actions.
 - **Phone ↔ computer pairing** over Wi-Fi with a QR code, no Google account needed. On iOS and Android the working method is the pairing link in the phone browser (Safari / Chrome), then Add to Home Screen (the PWA). See [docs/PHONE_AND_CLIPPER.md](docs/PHONE_AND_CLIPPER.md). Pairing works from the Windows and Linux desktop apps and has been used on Ber's devices. Do not pair from a hosted https site (mixed content).
 - **Trash**: deleted items stay 30 days on this device (Settings → Data), with Undo on the delete toast.
-- **Share sheet** on Android ("Share → Mindvault" for links, text, PDFs) and a **browser clipper** bookmarklet for the desktop app.
+- **Share sheet** on Android ("Share → Mindvault" for links, text, images, PDFs) and a **browser clipper** bookmarklet for the desktop app.
 - **Settings**: tabs for General, Sync, Capture, Data and About. Guided Google sign-in with direct links and a client-ID check, a page-download setup, Trash, backups, and a **Test** button on Drive and page download.
 - **Dark and light** themes (Obsidian Glass look) with matching icons on web, Windows, Linux and Android.
 - **Offline first**: data lives in IndexedDB on the device; the PWA works without a network.
@@ -69,7 +69,7 @@ See [docs/FEATURES.md](docs/FEATURES.md) for the longer feature guide.
 ```bash
 npm install
 npm run dev          # http://localhost:5173
-npm test             # unit tests (494 tests: parsing, classification, graph, search, sync, trash, daily notes)
+npm test             # unit tests (570 tests: parsing, classification, graph, search, sync, trash, daily notes, OCR)
 npm run build        # type-check + production web build + PWA service worker
 ```
 

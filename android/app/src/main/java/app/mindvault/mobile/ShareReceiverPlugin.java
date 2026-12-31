@@ -33,7 +33,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Receives "Share to Mindvault" intents (text, links, PDFs, files) and hands them to the web app.
+ * Receives "Share to Mindvault" intents (text, links, images, PDFs, files) and hands them to the web app.
  * The web side calls getPending() at start-up and again whenever "shareReceived" fires.
  */
 @CapacitorPlugin(name = "ShareReceiver")
