@@ -14,10 +14,10 @@ It is for one person who wants notes, a knowledge graph, pictures, prompts, and 
 
 | Version | Status |
 | --- | --- |
-| **v0.5.0** | Current Brain2 identity release. Download [web, Windows, Linux, and Android](https://github.com/Alphanymous/mindvault/releases/tag/v0.5.0). |
-| **v0.4.0** | Previous tagged release (17 Dec 2026). |
+| **v0.5.1** | Current release. Stitch visual follow-on after the identity release. Download [web, Windows, Linux, and Android](https://github.com/Alphanymous/Brain2/releases/tag/v0.5.1). |
+| **v0.5.0** | Previous tagged release: Brain2 identity (31 Dec 2026). |
 
-## What ships (v0.5.0)
+## What ships (v0.5.1)
 
 One TypeScript/React codebase, four targets:
 
@@ -34,7 +34,7 @@ Only [Obsidian](https://obsidian.md/) was used as a feature reference. All code 
 
 Brain2 is meant to cover a knowledge graph, notes, carousels, images, advice, prompts, and a **link hub** for captured websites. Closer to EleSync, at a personal scale.
 
-v0.5.0 has notes, the graph, pictures and carousels, prompts, capture (including image-to-text), and phone / folder / Drive sync. This release is the Brain2 name and logo, rounder galaxy-neural 3D Space, share-sheet dedupe, captured-note formatting, and carousel filing in the library. **Advice** (ask the vault, a briefing from today's notes) and a dedicated **link hub** are product surfaces, not in this release. OCR works; extraction quality and formatting still need work. Graph look is 3D Space by default (Neon / Stars / Glow). Phone sync stays the LAN PWA (pairing link, then Add to Home Screen).
+v0.5.1 has notes, the graph, pictures and carousels, prompts, capture (including image-to-text), and phone / folder / Drive sync. v0.5.0 was the Brain2 name and logo, rounder galaxy-neural 3D Space, share-sheet dedupe, captured-note formatting, and carousel filing. This patch is the Stitch visual restyle (tokens, Home/Daily chrome, Graph HUD) already on `main`. **Advice** (ask the vault, a briefing from today's notes) and a dedicated **link hub** are product surfaces, not in this release. OCR works; extraction quality and formatting still need work. Graph look is 3D Space by default (Neon / Stars / Glow). Phone sync stays the LAN PWA (pairing link, then Add to Home Screen).
 
 ## What it does
 
@@ -79,7 +79,7 @@ Open **Settings → Add sample notes** to see a connected demo vault and graph.
 
 Bump `"version"` in `package.json` (and `versionCode` / `versionName` in `android/app/build.gradle`) and merge it to `main`. The **Release** workflow sees a version with no tag yet, tags it `vX.Y.Z` on that commit, runs the tests, builds the web, Windows, Linux and Android bundles, and publishes them as a GitHub Release. Pushing a `v*` tag by hand, or **Run workflow** with an existing tag, still works. The tag logic is [scripts/release-tag.sh](scripts/release-tag.sh).
 
-**v0.5.0** is the Brain2 identity release.
+**v0.5.1** is the Stitch visual follow-on after the v0.5.0 identity release.
 
 ### Website / PWA
 
@@ -91,7 +91,7 @@ Bump `"version"` in `package.json` (and `versionCode` / `versionName` in `androi
 npm run dist:win
 ```
 
-Produces `release/Mindvault.Setup.<version>.exe` (NSIS installer; for 0.5.0 that is `Mindvault.Setup.0.5.0.exe`) and `release/Mindvault-<version>-win.zip` (unzip and run `Mindvault.exe`, no install). Needs roughly 1.5 GB of free disk during packaging; if the system drive is tight, build elsewhere:
+Produces `release/Mindvault.Setup.<version>.exe` (NSIS installer; for 0.5.1 that is `Mindvault.Setup.0.5.1.exe`) and `release/Mindvault-<version>-win.zip` (unzip and run `Mindvault.exe`, no install). Needs roughly 1.5 GB of free disk during packaging; if the system drive is tight, build elsewhere:
 
 ```powershell
 $env:TEMP='D:\tmp'; $env:TMP='D:\tmp'; npx electron-builder --win --publish never --config.directories.output=D:/mindvault-build/release

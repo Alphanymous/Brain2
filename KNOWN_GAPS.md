@@ -1,8 +1,8 @@
 # Known gaps and verification status
 
-## Current status (v0.5.0)
+## Current status (v0.5.1)
 
-Brain2 is the product name (owner: Ber Fer). The shipped app is still Mindvault. **v0.5.0** is the Brain2 identity release.
+Brain2 is the product name (owner: Ber Fer). The shipped app is still Mindvault. **v0.5.1** is the Stitch visual follow-on after the v0.5.0 identity release.
 
 - `npm test`: **494** unit tests pass (58 files). Checked again on 31 Dec 2026.
 - Default graph view is **3D Space**. Cloud and Atlas are the other views.
