@@ -1,6 +1,8 @@
 # Feature guide (v0.4.0)
 
-The Project name is Brain2. The shipped app, package names, and UI strings are still Mindvault.
+Brain2 is the product name (owner: Ber Fer). The shipped app, package names, and UI strings are still Mindvault.
+
+Current tagged release is **v0.4.0**. **v0.5.0** is the next Brain2 identity release (docs and logo land first; the package bump waits until graph polish, share-sheet dedupe, note formatting, and carousel filing are in). This guide describes the v0.4.0 app.
 
 ## Home and collections
 Home shows vault counts, a graph preview, recent captures, what you were reading, your prompt shelf, pinned items, and today's daily note. A collection is a saved filter (type, tag, folder, text, "updated in the last N days", "never opened", pinned). Built-ins: New, Pinned, This week, To read, PDFs. Open the Library, apply filters, press **Save as collection**. "Unread" is tracked per device.

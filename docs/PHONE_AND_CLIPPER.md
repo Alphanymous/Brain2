@@ -1,5 +1,7 @@
 # Phone pairing, share sheet and browser clipper
 
+Brain2 is the product name. The shipped app, APK, and share-sheet label are still Mindvault. Phone / LAN sync has been used on Ber Fer's devices.
+
 ## 1. Pair your phone with the desktop app (same Wi-Fi, no Google)
 
 1. On the computer (Windows or Linux): Mindvault → **Settings → Sync → Pair your phone** → switch on *Allow phone pairing on this network*.
@@ -9,7 +11,7 @@
    - **Android app:** Settings → *Sync with your computer* → **Scan QR code** (or paste the link) → Pair.
 3. After pairing, the phone syncs about every minute while the app is open, and when you open it. Notes, prompts, links and PDF originals travel both ways. Newest edit wins per item, except when both sides edited the same item since they last synced: then the older edit is kept as a conflict copy. Deletions sync.
 
-Security: the code is a random 128-bit secret; every request must carry it. Traffic on home Wi-Fi is **not encrypted**, so use it on networks you trust. *Reset pairing code* in Settings disconnects every phone. Turning the switch off closes the port.
+Security: the code is a random 128-bit secret used as an HMAC key. Requests are signed; the code itself is not sent on `/api/rpc`. Traffic on home Wi-Fi is **not encrypted**, so use it on networks you trust. *Reset pairing code* in Settings disconnects every phone. Turning the switch off closes the port.
 
 ## 2. Share sheet (Android app)
 

@@ -1,48 +1,68 @@
-# Mindvault
+<p align="center">
+  <img src="assets/brain2-banner.png" alt="Brain2, a personal second brain" width="720">
+</p>
 
-The Project name is Brain2. This repository, the package names, the UI, and the release files still say Mindvault.
+# Brain2
 
-A local-first personal knowledge base in the spirit of Obsidian, but simpler and nicer to look at.
-Save notes, PDFs, web pages, reusable AI prompts and files. Everything **files itself** (type, folder and tags are picked for you), linked into a **living knowledge graph**, searchable from anywhere. Sync is optional: pair a phone over Wi-Fi, use a folder your cloud app already keeps in sync, or (under Advanced) your own Google Drive.
+Brain2 is a local-first personal second brain. It used to be called Mindvault. Owner: **Ber Fer**.
+
+The GitHub repository (`Alphanymous/mindvault`), npm package, window title, Android `applicationId`, and release files still say **Mindvault**. These docs use Brain2. The shipped app name stays Mindvault until a later package rename.
+
+It is for one person who wants notes, a knowledge graph, pictures, prompts, and captured pages on their own devices (phone and computer) without a hosted account.
+
+## Releases
+
+| Version | Status |
+| --- | --- |
+| **v0.4.0** | Current tagged release (17 Dec 2026). Download [web, Windows, Linux, and Android](https://github.com/Alphanymous/mindvault/releases/tag/v0.4.0). |
+| **v0.5.0** | Next Brain2 identity release. This PR lands the name, docs, and logo only. `package.json` stays `0.4.0`. The version bump, git tag, and GitHub Actions builds wait until graph polish, share-sheet dedupe, note formatting, and carousel filing land. |
+
+## What ships (v0.4.0)
 
 One TypeScript/React codebase, four targets:
 
 | Target | How | Output |
 | --- | --- | --- |
 | Website / installable PWA | Vite + `vite-plugin-pwa` | `dist/` (releases also ship `mindvault-web.zip`) |
-| Windows app | Electron + electron-builder | `release/Mindvault.Setup.<version>.exe` (GitHub shows the label `Mindvault Setup <version>.exe`), `release/Mindvault-<version>-win.zip` (portable) |
+| Windows app | Electron + electron-builder | `release/Mindvault.Setup.<version>.exe` (GitHub shows `Mindvault Setup <version>.exe`), `release/Mindvault-<version>-win.zip` (portable) |
 | Linux app | Electron + electron-builder (`npm run dist:linux`) | `release/Mindvault-<version>-linux-x86_64.AppImage`, `release/Mindvault-<version>-linux-x64.tar.gz` |
 | Android app | Capacitor | `release/Mindvault-debug.apk` (needs JDK + Android SDK, see below) |
 
-Current release: **v0.4.0**. Download the files from the [GitHub Release](https://github.com/Alphanymous/mindvault/releases/tag/v0.4.0).
-
 Only [Obsidian](https://obsidian.md/) was used as a feature reference. All code here is original.
+
+## Direction
+
+Brain2 is meant to cover a knowledge graph, notes, carousels, images, advice, prompts, and a **link hub** for captured websites. Closer to EleSync, at a personal scale.
+
+v0.4.0 already has notes, the graph, pictures and carousels, prompts, capture (including image-to-text), and phone / folder / Drive sync. **Advice** (ask the vault, a briefing from today's notes) and a dedicated **link hub** are product surfaces, not in this release. OCR works; extraction quality and formatting still need work. Graph look is 3D Space by default (Neon / Stars / Glow); further graph polish is separate work.
 
 ## What it does
 
 - **Home dashboard**: continue where you left off, a prompt shelf with one-tap copy, pinned items, recent captures, today's daily note, and **smart collections** (saved filters such as "To read" or "This week" that update themselves; save your own from any filter in the Library).
 - **Daily notes**: one note per day, titled with the date, with intentions, a quick log, what you captured that day, and links to notes that mention the date.
-- **Search that understands you**: `Ctrl K` fuses exact words, word forms and topics ("money" finds your invoices), highlights the matching passage, and can add true meaning-based matching through your own embeddings endpoint. Every note shows a **Related** panel with one-click suggested `[[links]]`.
-- **Prompt toolbox**: favorites, categories, variants, "recently used", copy-for-a-model with usage counts, remembered `{{variable}}` answers (so a prompt copies filled-in from the shelf), optional "Run it now" against your own chat endpoint, and Share on mobile.
-- **PDF and web reader with highlights**: open the original PDF in the app, select text, pick a color. Highlights sync with the document and each one can become a note that links back to the exact page.
+- **Search**: `Ctrl K` fuses exact words, word forms and topics ("money" finds your invoices) and highlights the matching passage. An embeddings endpoint already stored in settings can add meaning-based matches. Every note shows a **Related** panel with one-click suggested `[[links]]`.
+- **Prompt toolbox**: favorites, categories, variants, "recently used", copy-for-a-model with usage counts, remembered `{{variable}}` answers (so a prompt copies filled-in from the shelf), optional "Run it now" against a stored chat endpoint, and Share on mobile.
+- **PDF and web reader with highlights**: open the original PDF in the app, select text, pick a color. Highlights stay with the document and each one can become a note that links back to the exact page.
 - **Keyboard-first**: `>` commands, `#` tags and `@` folders/collections inside search, vim-style `g h` / `g l` / `g g` / `c` / `n` / `p` shortcuts (`?` lists them), and **voice capture** (Dictate in Capture, or hold the + button on a phone).
 - **Android extras**: home-screen widget (Capture, Voice, Search, Prompts), long-press launcher shortcuts and the share sheet.
 
-- **Capture** (`Ctrl+N`, the + button, paste anywhere, drag files in, or the PWA share target): a link becomes a clipped web page (readable text + original link), a PDF has its text extracted and the original kept, Markdown/text files become notes, anything else is stored as a file, pasted text that reads like an AI prompt becomes a prompt.
+- **Capture** (`Ctrl+N`, the + button, paste anywhere, drag files in, or the PWA share target): a link becomes a clipped web page (readable text + original link), a PDF has its text extracted and the original kept, Markdown/text files become notes, anything else is stored as a file, pasted text that reads like an AI prompt becomes a prompt. **Image to text** in Capture runs offline OCR on a screenshot or photo.
 - **Auto-filing**: every capture gets a type, a folder and tags straight away, learned from the folders and tags you already use. New, unopened items show under **New** on Home and in the sidebar; change the folder or tags from the item itself.
 - **Prompts**: one-click copy, with `{{variables}}` filled from small input fields first.
 - **Notes**: Markdown with `[[wikilinks]]` (autocomplete after `[[`), `[[Note|alias]]`, `#tags`, backlinks panel, renaming a note updates links pointing at it, links to missing notes can be created in one click. Pictures and carousels go in the note as Markdown. **Earlier versions** on the note keep the last 20 texts on this device.
 - **Graph**: **3D Space** is the default (drag to orbit). **Cloud** is the flat view; **Atlas** is one orb per region. Zoom, pan or orbit, drag nodes, search, isolate a neighbourhood, filter, and switch Neon / Stars / Glow. Notes have no mini graph; **Open in graph** focuses the full graph on that note.
 - **Search**: `Ctrl+K` palette over titles, tags, folders and full text, plus actions.
-- **Phone ↔ computer pairing** over Wi-Fi with a QR code, no Google account needed; see [docs/PHONE_AND_CLIPPER.md](docs/PHONE_AND_CLIPPER.md). Pairing works from the Windows and Linux desktop apps.
+- **Phone ↔ computer pairing** over Wi-Fi with a QR code, no Google account needed; see [docs/PHONE_AND_CLIPPER.md](docs/PHONE_AND_CLIPPER.md). Pairing works from the Windows and Linux desktop apps and has been used on Ber's devices.
 - **Trash**: deleted items stay 30 days on this device (Settings → Data), with Undo on the delete toast.
 - **Share sheet** on Android ("Share → Mindvault" for links, text, PDFs) and a **browser clipper** bookmarklet for the desktop app.
-- **Settings that explain themselves**: tabs for General, Sync, Capture, Data and About. Guided Google sign-in with direct links and a client-ID check, a clear page-download setup, Trash, backups, and a **Test** button on Drive and page download.
+- **Settings**: tabs for General, Sync, Capture, Data and About. Guided Google sign-in with direct links and a client-ID check, a page-download setup, Trash, backups, and a **Test** button on Drive and page download.
 - **Dark and light** themes (Obsidian Glass look) with matching icons on web, Windows, Linux and Android.
 - **Offline first**: data lives in IndexedDB on the device; the PWA works without a network.
 - **Folder sync** (optional): pick a folder that Google Drive, OneDrive, Dropbox or Nextcloud already keeps up to date.
 - **Google Drive sync** (optional, Advanced, bring your own OAuth client ID): see [docs/GOOGLE_DRIVE_SETUP.md](docs/GOOGLE_DRIVE_SETUP.md).
 - **Rule-based filing** works offline. Optional chat and embeddings endpoints still exist in stored settings and in the code (sorting, meaning search, **Run it now**), but the current Settings tabs have no screen to enter them.
+
+See [docs/FEATURES.md](docs/FEATURES.md) for the longer feature guide.
 
 ## Quick start
 
@@ -58,6 +78,8 @@ Open **Settings → Add sample notes** to see a connected demo vault and graph.
 ### Releasing
 
 Bump `"version"` in `package.json` (and `versionCode` / `versionName` in `android/app/build.gradle`) and merge it to `main`. The **Release** workflow sees a version with no tag yet, tags it `vX.Y.Z` on that commit, runs the tests, builds the web, Windows, Linux and Android bundles, and publishes them as a GitHub Release. Pushing a `v*` tag by hand, or **Run workflow** with an existing tag, still works. The tag logic is [scripts/release-tag.sh](scripts/release-tag.sh).
+
+Do not bump to **0.5.0** until graph polish, share-sheet dedupe, note formatting, and carousel filing are in. That tag is the Brain2 identity release.
 
 ### Website / PWA
 
@@ -98,7 +120,7 @@ npm run apk
 ```
 
 Tip: if C: is short on space, put the JDK, SDK and Gradle cache on another drive and set `JAVA_HOME`, `ANDROID_HOME` and `GRADLE_USER_HOME` before building (that is how the first APK was built). `npm run apk` runs [scripts/build-apk.ps1](scripts/build-apk.ps1): web build, `cap add android` (first time), `cap sync`, `gradlew assembleDebug`, and copies the result to `release/Mindvault-debug.apk`. Enable "install unknown apps" on the phone and open the file. A debug APK is signed with the debug key; for the Play Store make a release keystore and run `gradlew bundleRelease`.
-The Capacitor config turns on `CapacitorHttp`, so web clipping on Android bypasses CORS.
+The Capacitor config turns on `CapacitorHttp`, so web clipping on Android bypasses CORS. Android Studio steps: [README-ANDROID.md](README-ANDROID.md).
 
 ## Project layout
 
@@ -111,12 +133,13 @@ src/ui        React screens: Home, Daily, Library, Item, Prompts, Graph (canvas)
 electron/     main + preload (local static server, CORS-free fetch, pairing, folder sync, weekly backups)
 scripts/      icon generation, Android setup + APK build, release tag
 docs/         feature guide, Google Drive setup, phone pairing and clipper
+assets/       Brain2 banner and icon masters (`brain2-banner.png`, `brain2-icon.png`); `icon-only.png` from `npm run icons`
 ```
 
 ## Design choices
 
 - **Vite + React + TypeScript**: one build feeds the PWA, Electron and Capacitor unchanged.
-- **Canvas graph with d3-force physics and custom rendering** instead of a graph library, for smooth hover/glow/label control and low overhead on phones.
+- **Canvas graph with d3-force physics and custom rendering** instead of a graph library, for hover/glow/label control and low overhead on phones.
 - **Rule-based classifier with a clean LLM hook**: deterministic, offline, explainable ("mentions typescript, compiler"), and it learns from your own folders.
 - **Drive `appDataFolder` + `drive.appdata` scope**: non-sensitive scope (no Google review), hidden from the Drive UI, one small JSON file per item.
 - **Last-writer-wins sync** per item, with a conflict copy when both sides edited the same item since they last agreed: simple and predictable for one person on a few devices.
