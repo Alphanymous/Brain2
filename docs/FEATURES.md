@@ -1,6 +1,8 @@
 # Feature guide (v0.4.0)
 
-The Project name is Brain2. The shipped app, package names, and UI strings are still Mindvault.
+Brain2 is the product name (owner: Ber Fer). The shipped app, package names, and UI strings are still Mindvault.
+
+Current tagged release is **v0.4.0**. **v0.5.0** is the next Brain2 identity release (docs and logo land first; the package bump waits until graph polish, share-sheet dedupe, note formatting, and carousel filing are in). This guide describes the v0.4.0 app.
 
 ## Home and collections
 Home shows vault counts, a graph preview, recent captures, what you were reading, your prompt shelf, pinned items, and today's daily note. A collection is a saved filter (type, tag, folder, text, "updated in the last N days", "never opened", pinned). Built-ins: New, Pinned, This week, To read, PDFs. Open the Library, apply filters, press **Save as collection**. "Unread" is tracked per device.
@@ -60,7 +62,7 @@ Deleting an item moves it to **Settings → Data → Trash** for 30 days on this
 Settings → Data can save or restore a JSON backup of live items (and pictures/files up to a size cap). The desktop app also writes `Documents/Mindvault backups/mindvault-backup-YYYY-MM-DD.json` once a week and keeps the newest 8. Browser and Android show a Home reminder instead, because they cannot save a file without a tap.
 
 ## Sync
-No-setup sync comes first: pair a phone with the desktop app over Wi-Fi, or pick a folder that Google Drive, OneDrive, Dropbox, or Nextcloud already keeps in sync. Google Drive with your own OAuth client ID is under Settings → Sync → Advanced. See [PHONE_AND_CLIPPER.md](PHONE_AND_CLIPPER.md) and [GOOGLE_DRIVE_SETUP.md](GOOGLE_DRIVE_SETUP.md).
+No-setup sync comes first: pair a phone with the desktop app over Wi-Fi. iOS and Android use the pairing link as a PWA (open in Safari or Chrome, then Add to Home Screen). That is how they sync today and must keep working. Or pick a folder that Google Drive, OneDrive, Dropbox, or Nextcloud already keeps in sync. Google Drive with your own OAuth client ID is under Settings → Sync → Advanced. See [PHONE_AND_CLIPPER.md](PHONE_AND_CLIPPER.md) and [GOOGLE_DRIVE_SETUP.md](GOOGLE_DRIVE_SETUP.md).
 
 ## Keyboard
 `?` shows all shortcuts. Letter shortcuts are ignored while typing in a field.
