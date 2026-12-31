@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { applyCollection, BUILTIN_COLLECTIONS, isEmptyQuery, newCollectionId } from './collections'
-import { CATCH_ALL_FOLDERS, groupLibrary, libraryShelf } from './library'
+import { CATCH_ALL_FOLDERS, groupLibrary, isTopicFolder, libraryShelf } from './library'
 import { addCollection, normalizeUsage, openItem, rememberVars, removeCollection, topModels, usePrompt, EMPTY_USAGE } from './usage'
 import { createSequencer, SHORTCUTS } from './keys'
 import { runPrompt } from './promptRun'
@@ -91,6 +91,15 @@ describe('library shelves', () => {
 
   it('treats Pictures as a catch-all folder like Notes and Documents', () => {
     expect(CATCH_ALL_FOLDERS.has('Pictures')).toBe(true)
+  })
+
+  it('does not treat type-default folders as topics', () => {
+    expect(isTopicFolder('Learning')).toBe(true)
+    expect(isTopicFolder('Reading')).toBe(false)
+    expect(isTopicFolder('Pictures')).toBe(false)
+    expect(isTopicFolder('Notes')).toBe(false)
+    expect(isTopicFolder('Documents')).toBe(false)
+    expect(isTopicFolder('')).toBe(false)
   })
 })
 

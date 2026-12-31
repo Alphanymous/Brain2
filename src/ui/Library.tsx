@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { applyCollection, isEmptyQuery, newCollectionId, type CollectionQuery } from '../core/collections'
 import { imageIds } from '../core/images'
-import { CATCH_ALL_FOLDERS, groupLibrary, LIBRARY_SHELVES, type LibraryShelf } from '../core/library'
+import { groupLibrary, isTopicFolder, LIBRARY_SHELVES, type LibraryShelf } from '../core/library'
 import { excerpt } from '../core/markdown'
 import type { Item, ItemType } from '../core/types'
 import { createItem, useAppState } from '../data/store'
@@ -110,7 +110,7 @@ export function Library({ route }: { route: LibraryRoute }) {
     for (const i of items) {
       if (i.deleted) continue
       const top = i.folder.split('/')[0]
-      if (top && !CATCH_ALL_FOLDERS.has(top)) counts.set(top, (counts.get(top) ?? 0) + 1)
+      if (isTopicFolder(top)) counts.set(top, (counts.get(top) ?? 0) + 1)
     }
     return [...counts.entries()].sort((a, b) => b[1] - a[1])
   }, [items])

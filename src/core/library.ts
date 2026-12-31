@@ -46,6 +46,11 @@ function isCatchAll(folder: string): boolean {
   return CATCH_ALL_FOLDERS.has(folder) || CATCH_ALL_FOLDERS.has(topFolder(folder))
 }
 
+/** Real topic folders, not type defaults (Notes, Pictures, Reading, Documents, Files). */
+export function isTopicFolder(name: string): boolean {
+  return !!name && !CATCH_ALL_FOLDERS.has(name)
+}
+
 /**
  * Unfiltered Library: pinned first, then real topic folders, then catch-all items grouped by kind
  * (notes / pictures / PDFs / web clips), so type defaults are not mixed in as fake topics.

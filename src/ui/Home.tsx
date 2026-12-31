@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useRef, type ReactNode } from 'react'
 import { applyCollection, BUILTIN_COLLECTIONS } from '../core/collections'
-import { LIBRARY_SHELVES, libraryShelf } from '../core/library'
+import { CATCH_ALL_FOLDERS, LIBRARY_SHELVES, libraryShelf } from '../core/library'
 import { buildRegions } from '../core/clusters'
 import { findDaily, isoDay, parseTasks, wordCount } from '../core/daily'
 import { previewText } from '../core/graphQuery'
@@ -47,7 +47,14 @@ export function Home({ onSearch, onCapture }: { onSearch(): void; onCapture(): v
   const pinned = sortByRecent(live.filter((i) => i.pinned)).slice(0, 8)
   const galaxy = useMemo(() => buildGraph(live, { showTags: false, showFolders: true, showGhosts: false, hideOrphans: false }), [live])
   const pulse = useMemo(() => vaultPulse(live), [live])
-  const regions = useMemo(() => buildRegions(galaxy.nodes).sort((a, b) => b.count - a.count).slice(0, REGIONS), [galaxy])
+  const regions = useMemo(
+    () =>
+      buildRegions(galaxy.nodes)
+        .filter((r) => !CATCH_ALL_FOLDERS.has(r.name))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, REGIONS),
+    [galaxy],
+  )
   const starCount = galaxy.nodes.filter((n) => n.kind !== 'folder').length
   const streak = useMemo(() => captureStreak(live), [live])
   const preview = useRef<GraphHandle>(null)
