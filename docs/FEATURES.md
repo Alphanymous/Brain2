@@ -1,19 +1,28 @@
-# Feature guide (v0.3)
+# Feature guide (v0.4.0)
+
+The Project name is Brain2. The shipped app, package names, and UI strings are still Mindvault.
 
 ## Home and collections
-Home shows what you were reading, your prompt shelf, pinned items and collections. A collection is a saved filter (type, tag, folder, text, "updated in the last N days", "never opened", pinned). Built-ins: Pinned, Unread web clips, This week, PDFs, All prompts. Open the Library, apply filters, press **Save as collection**. "Unread" is tracked per device.
+Home shows vault counts, a graph preview, recent captures, what you were reading, your prompt shelf, pinned items, and today's daily note. A collection is a saved filter (type, tag, folder, text, "updated in the last N days", "never opened", pinned). Built-ins: New, Pinned, This week, To read, PDFs. Open the Library, apply filters, press **Save as collection**. "Unread" is tracked per device.
+
+## Daily notes
+**Daily** (sidebar and phone tab bar) opens one note per calendar day, titled with the date (`2026-12-06`), so `[[2026-12-06]]` links to it. The note is filed in the Daily folder. Two devices that start the same day write to the same note.
+- The week strip jumps between days. Dots mark what was captured that day.
+- **Intentions** are checklist items on the day's note. **Quick log** appends a timestamped entry under Log. Dictate works in the quick log when the browser has a speech service.
+- The page lists items captured that day, pictures from those items, linked references, and unlinked mentions of the date. **Link note** turns a plain mention into a `[[link]]`.
+- Home has a **Today's daily note** card. The streak pill opens Daily.
 
 ## Search
 - Plain words: ranked by title, tags, folder, body.
 - Word forms and topics work offline: "prices" finds "pricing", "budget" finds finance notes. Results labeled **topic** matched by concept, not by the exact word.
-- **Meaning search (optional)**: Settings → Meaning search. Add an OpenAI-compatible embeddings URL and model, press *Build index*. Results labeled **meaning** come from the embeddings. The index stays on the device; note text is sent to your endpoint only when indexing and the query when searching.
+- **Meaning search (optional)**: if an OpenAI-compatible embeddings endpoint is already stored in settings, results labeled **meaning** come from those embeddings. The index stays on the device. The current Settings tabs (General, Sync, Capture, Data, About) have no control to add that endpoint.
 - Prefixes: `>` commands, `#` tags, `@` folders and collections.
 
 ## Related notes
 Every item shows similar items. **Link** appends `Related: [[Title]]` so the connection appears in the graph.
 
 ## Prompts
-Open **Prompts** for the toolbox. Fill `{{variables}}` once; answers are remembered across prompts on this device. **Copy for** records which model you used it with. **New variant** copies a prompt (frontmatter `variant_of`) so you can reword it without losing the original. **Run it now** appears when a chat endpoint is set in Settings → AI sorting.
+Open **Prompts** for the toolbox. Fill `{{variables}}` once; answers are remembered across prompts on this device. **Copy for** records which model you used it with. **New variant** copies a prompt (frontmatter `variant_of`) so you can reword it without losing the original. **Run it now** appears when a chat endpoint is already stored in settings. The current Settings tabs have no AI screen to enter one.
 
 ## Writing
 Edit mode has a formatting bar: link a note `[[ ]]`, heading, bold, italic, task, tag and code. Ctrl+B and Ctrl+I work too, and Ctrl+Z undoes any of them.
@@ -22,11 +31,18 @@ Edit mode has a formatting bar: link a note `[[ ]]`, heading, bold, italic, task
 - Read mode shows Obsidian-style callouts (`> [!tip] Title`; without a title the type is shown), task lists as cards, and code blocks with the language and a copy button.
 - Under a note, **Mentioned in** quotes the line of each note that links to it, including links written by slug or file name.
 
+## Pictures and carousels
+In Edit, **Picture** or **Carousel** (or paste / drop) stores images with the note as `![description](mv-image:<id>)`. Pictures on consecutive lines show as a swipeable carousel in Read mode, up to 15 per carousel. **Carousel** adds pictures one at a time. HEIC photos are refused.
+
+## Capture and image-to-text
+Capture (`Ctrl+N`, the + button, paste, drag-drop, the PWA share target, or Android **Share → Mindvault**) files a link, PDF, Markdown/text file, prompt, or other file. **Image to text** runs offline OCR on a screenshot or photo and rebuilds columns, headings, and lists. PDFs without a text layer are stored; their pages are not OCR'd.
+
 ## Graph
-- **Cloud** (default) draws every note as a star in one round cloud, with each region (top-level folder) holding together as its own patch. **Atlas** shows one glowing orb per region on a ring; click an orb to fly in and see its notes, click empty space (or press Esc) to go back to the ring.
-- The **Cloud / Atlas** switch sits at the top left of the graph page and is remembered on the device. **Open in graph** from a note always opens Cloud centred on that note, without changing the remembered choice.
-- The **Regions** list flies to a region in either view. Region colours come from the folder name, so they stay the same when folders are added, and match the Clusters page.
-- Notes no longer have a mini graph; use **Open in graph** instead.
+- **3D Space** (default) draws the vault as a round cloud you can drag to orbit. **Cloud** is the flat view of the same cloud. **Atlas** shows one glowing orb per region on a ring; click an orb to fly in, click empty space (or press Esc) to go back to the ring.
+- The **3D Space / Cloud / Atlas** switch is remembered on the device. **Open in graph** from a note never starts in Atlas (Atlas shows regions, not single notes). If Atlas was remembered, that link opens 3D Space centred on the note.
+- Settings on the graph page cover filters, Neon / Stars / Glow styles, arrows, colour groups, and layout forces. Default style is Neon.
+- The **Regions** list flies to a region. Region colours come from the folder name, so they stay the same when folders are added, and match the Clusters page.
+- Notes have no mini graph; use **Open in graph**. **Isolate** shows the selected star and notes within two connections.
 - Keys: F show everything, Tab next connection, Enter open, Esc let go (a selected note first, then back out of an Atlas region).
 
 ## Clusters & Tags
@@ -35,11 +51,25 @@ The **Clusters** page (sidebar, or `>` in the palette) shows each region (top-le
 ## Reader and highlights
 PDFs open in the app (PDF / Text / Edit switch). Select text, choose a color. Web clips and notes support highlights in Read mode. The Highlights panel lists them; **Note** creates a note with the quote and a link back (PDF notes link to the page). Highlights are stored with the item and sync like any edit.
 
+## Trash and version history
+Deleting an item moves it to **Settings → Data → Trash** for 30 days on this device, with its files. The delete toast has **Undo**. Restore or **Empty Trash** from that card. Items deleted on another device land in this device's Trash after they sync. Trash is per device and is not synced as a trash list.
+- Each note keeps the last 20 earlier versions on this device: one per 10 minutes of editing, plus one whenever sync or a restore replaces the text. Open **Earlier versions** on the note to read or restore one. Restoring keeps the text it replaced as a version.
+- Trash and versions stay on the device. They are not in backup files.
+
+## Backups
+Settings → Data can save or restore a JSON backup of live items (and pictures/files up to a size cap). The desktop app also writes `Documents/Mindvault backups/mindvault-backup-YYYY-MM-DD.json` once a week and keeps the newest 8. Browser and Android show a Home reminder instead, because they cannot save a file without a tap.
+
+## Sync
+No-setup sync comes first: pair a phone with the desktop app over Wi-Fi, or pick a folder that Google Drive, OneDrive, Dropbox, or Nextcloud already keeps in sync. Google Drive with your own OAuth client ID is under Settings → Sync → Advanced. See [PHONE_AND_CLIPPER.md](PHONE_AND_CLIPPER.md) and [GOOGLE_DRIVE_SETUP.md](GOOGLE_DRIVE_SETUP.md).
+
 ## Keyboard
 `?` shows all shortcuts. Letter shortcuts are ignored while typing in a field.
 
 ## Voice
-Capture → **Dictate** uses the browser speech service (Chrome, Edge, Safari). Not available in the Windows app (Electron has no speech service) and usually not in the Android app's WebView; use the keyboard's microphone key there.
+Capture → **Dictate** uses the browser speech service (Chrome, Edge, Safari). Not available in the Windows or Linux desktop apps (Electron has no speech service) and usually not in the Android app's WebView; use the keyboard's microphone key there.
 
 ## Android widget and shortcuts
 Add the **Mindvault** widget from the widget picker, or long-press the app icon for Capture / Voice / Search.
+
+## Linux builds
+v0.4.0 is the first release that ships Linux: `Mindvault-<version>-linux-x86_64.AppImage` and `Mindvault-<version>-linux-x64.tar.gz`. Build locally with `npm run dist:linux`. The Linux desktop app uses the same pairing, folder sync, clipper, and weekly backup paths as the Windows app.

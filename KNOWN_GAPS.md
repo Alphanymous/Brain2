@@ -1,6 +1,23 @@
 # Known gaps and verification status
 
+## Current status (v0.4.0)
+
+The Project name is Brain2. The shipped app is still Mindvault.
+
+- `npm test`: **494** unit tests pass (58 files). Checked again on 31 Dec 2026.
+- Default graph view is **3D Space**. Cloud and Atlas are the other views.
+- Trash (30 days, per device), version history (last 20 texts per note), Daily notes, weekly desktop backups, conflict copies, and Linux AppImage / tar.gz builds are in the v0.4.0 code.
+- **Phone / LAN sync** was proven on Ber Fer’s own devices. Do not treat pairing as unproven.
+- Settings tabs are General, Sync, Capture, Data and About. There is no AI tab in the current UI, even though stored settings and the code still know about chat and embeddings endpoints.
+- Still unverified or not done, after checking the code: Google Drive against real Google; conflict copies on real multi-device use; weekly desktop backups actually writing a file; Android share sheet on a phone; Trash and version restore on a real device; `npm audit` dependency findings (see below).
+
+## Dependency audit (31 Dec 2026)
+
+`npm audit` reports **22** findings (1 low, 15 moderate, 4 high, 2 critical). Direct packages include **Vite** 8.3.5 (dev server; advisory GHSA-p4f5-76q4-ffq7, range `>=8.3.0 <8.3.7`) and **DOMPurify** 3.4.17 (used when rendering Markdown in `src/ui/Markdown.tsx`). This docs pass does not change dependencies.
+
 ## Verified on this machine (Windows 11, Node 24)
+
+The counts below are historical. The current suite is 494 tests (see Current status).
 
 - `npm test`: 48 unit tests pass (wikilink/frontmatter/tag parsing, classifier, link index + graph building, HTML→Markdown readability, search ranking, prompt variables, Drive sync planner, LLM refinement with a fake fetch).
 - `npm run build`: type-check clean, production build and PWA service worker generated.
@@ -8,7 +25,7 @@
 - Capture pipeline run in the browser: pasted prompt, pasted note, link (CORS fallback saves link only with a warning), web clip with a stubbed fetch (readability + classification), and a real generated PDF (pdf.js worker extracted text, original stored, classified as Business/Finance).
 - `npx cap add android` generated the native Android project.
 - **Windows build**: `Mindvault Setup 0.1.0.exe` (NSIS, 120 MB) and `Mindvault-0.1.0-win.zip` (166 MB) were produced. The packaged `Mindvault.exe` was launched and driven over the debugging port: it serves the UI (Inbox screen rendered), the preload bridge reports `electron`, the CORS-free page fetch returns real HTML from example.com, and loopback/LAN addresses are refused. The installer itself was **not run** (installing would change this machine); only its build succeeded.
-- **Phone pairing, end to end, on the packaged Windows app:** pairing switched on, QR and link shown, LAN server answered with the token only (401 without), a browser opened the pairing link over plain http, paired itself, pulled 12 items including a 6.5 MB PDF original, pushed a new note back, and bad items were rejected. The browser clipper endpoint accepted a full page and a text selection and refused a wrong token. Test items were removed afterwards and pairing was switched off. Run from a desktop browser on the same machine, not from a real phone.
+- **Phone pairing, end to end, on the packaged Windows app:** pairing switched on, QR and link shown, LAN server answered with the token only (401 without), a browser opened the pairing link over plain http, paired itself, pulled 12 items including a 6.5 MB PDF original, pushed a new note back, and bad items were rejected. The browser clipper endpoint accepted a full page and a text selection and refused a wrong token. Test items were removed afterwards and pairing was switched off. That first run used a desktop browser on the same machine. Phone / LAN sync was later proven on Ber Fer’s own devices.
 - `npm test`: 81 tests pass (adds pairing, sync protocol, share parsing, desktop server). On this slow machine vitest sometimes reports one worker start-up timeout; the tests themselves pass.
 
 - **v0.2 features, verified in the browser preview**: dashboard, collections (built-in and saved), prompt toolbox (remembered variables, model usage counts, quick copy), prompts page, PDF reader with page highlights saved with the item, web-text highlights that survive re-opening, highlight-to-note with page link, related panel, palette modes (`>`, `#`, `@`), topical search with passage highlights, keyboard shortcuts.
@@ -23,7 +40,7 @@
 - **Meaning search was tested only with a fake embeddings endpoint**. The built-in topical search is not true semantic understanding: it knows word forms and the topic dictionary, nothing more.
 - PDF highlights store text rectangles per page: they stay aligned across window sizes, but highlighting across two pages at once is not supported, and scanned PDFs have no selectable text.
 
-- **Android APK: the v0.3.16 APK has been run on a phone** (see the v0.3.15–0.3.16 section for what was checked). Earlier notes: `gradlew assembleDebug` succeeds (JDK 21, platform 36), so the share-sheet plugin compiles, and the APK manifest contains the share intent filters, camera permission and cleartext traffic. Still untested on a device: share-sheet delivery, QR scanning with `BarcodeDetector` in the WebView, native fetch for clipping, setting up a new LAN pairing, and Drive sign-in. Pasting the pairing link works without the camera.
+- **Android APK: the v0.3.16 APK has been run on a phone** (see the v0.3.15–0.3.16 section for what was checked). Earlier notes: `gradlew assembleDebug` succeeds (JDK 21, platform 36), so the share-sheet plugin compiles, and the APK manifest contains the share intent filters, camera permission and cleartext traffic. Still untested on a device: share-sheet delivery, QR scanning with `BarcodeDetector` in the WebView, native fetch for clipping, and Drive sign-in. Phone / LAN sync itself was proven on Ber Fer’s devices. Pasting the pairing link works without the camera.
 - LAN pairing is plain http on your Wi-Fi (token-protected, not encrypted). The hosted https PWA cannot call it (browser mixed-content rule); use the phone browser pairing link or the APK.
 - The browser clipper is a bookmarklet, not an extension: strict-CSP sites block it, and it only targets the desktop app.
 
@@ -34,7 +51,7 @@
 - PDFs without a text layer (scans) are stored but have no extracted text; no OCR.
 - Classification is keyword/rule based: broad topic dictionary in English, weak on other languages, and link-only clips classify from the URL text. The optional LLM refinement is implemented and tested with a fake endpoint only.
 - Sync is last-writer-wins per item, **except when both sides edited an item since they last synced**: then the newer edit keeps the note and the older one is kept as a new note, "Title (conflict copy YYYY-MM-DD HH:MM)", on both sides, with a toast linking to it (`sync/conflict.ts`). Each device remembers, per sync target (Drive, paired computer, sync folder) and per item, the version both sides last agreed on; items synced before this existed have no record yet, so their first sync after the update is still plain last-writer-wins. Copies are not merged: you compare and delete one by hand. If this device's newer edit would replace the other side's and the other side's version can't be read, the item waits for the next sync instead. Unit tested (peer protocol, folder via the same engine, and Drive against the v3 stand-in); **not run on real devices**. Known edge: re-pairing with a different computer or choosing a different sync folder reuses the old record, which can make a needless copy (never a lost edit); a conflict copy of a PDF points at the same original file. Blobs (PDFs) are uploaded once and never updated.
-- No merge screen for conflict copies, no version history, no encryption at rest or in Drive (appDataFolder is private to the app, not end-to-end encrypted).
+- No merge screen for conflict copies. Version history exists (last 20 texts per note, on this device only). No encryption at rest or in Drive (appDataFolder is private to the app, not end-to-end encrypted).
 - No canvas/whiteboard, no plugin system, no folder rename/move UI beyond editing the folder field per item.
 - The Windows build is unsigned (SmartScreen warning) and not auto-updating.
 - No automated UI/e2e tests; UI was checked manually in the browser preview.
@@ -107,7 +124,7 @@
 
 ## Data safety (persistent storage, Trash, versions, backups) and search speed
 - The browser is asked to keep the vault (`navigator.storage.persist`); Settings > Data says whether it agreed. Headless Chrome refused, as a plain Chrome tab often will until the site is installed or used a lot. Firefox shows its own permission prompt at start-up. Not tried in Firefox or Safari.
-- Trash: deleted items (here, by Tidy up, or synced from another device) stay 30 days per device with their files; Undo on the delete toast. Version history: last 20 versions per note, one per 10 minutes of editing plus one whenever sync or a restore replaces the text. Neither is synced. Database is now version 2; the upgrade from version 1 was checked in Chromium with existing notes.
+- Trash: deleted items (here, by Tidy up, or synced from another device) stay 30 days per device with their files; Undo on the delete toast. Version history: last 20 versions per note, one per 10 minutes of editing plus one whenever sync or a restore replaces the text. Neither is synced. Database is now version 2; the upgrade from version 1 was checked in Chromium with existing notes. Restore from Trash or from Earlier versions has not been tried on a real device.
 - Trash and versions are not in backup files (a backup holds live items only).
-- Weekly backups: the desktop app writes `Documents/Mindvault backups/mindvault-backup-YYYY-MM-DD.json` and keeps the newest 8. Not run here (no Electron display); the IPC handler was only syntax-checked. Browser and Android get a Home reminder instead, since they can't save a file without a tap.
+- Weekly backups: the desktop app writes `Documents/Mindvault backups/mindvault-backup-YYYY-MM-DD.json` and keeps the newest 8. Not run here (no Electron display); the IPC handler was only syntax-checked. Still unverified on a real desktop. Browser and Android get a Home reminder instead, since they can't save a file without a tap.
 - Search and related notes: measured on 5,300 generated notes (33 MB): search ~80 ms -> ~7 ms per keystroke, similarity index rebuild after an edit ~2.6 s -> ~70 ms (server CPU; phones are slower). The first build after start-up is still ~2.6 s at that size.
