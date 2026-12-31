@@ -27,7 +27,10 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Receives "Share to Mindvault" intents (text, links, PDFs, files) and hands them to the web app.
@@ -39,8 +42,12 @@ public class ShareReceiverPlugin extends Plugin {
     public static final String ACTION_QUICK = "app.mindvault.mobile.QUICK";
 
     private static final long MAX_FILE_BYTES = 40L * 1024L * 1024L;
+    /** Same share often arrives twice: plugin load() plus onNewIntent. Instagram carousels send the post per slide. */
+    private static final long REPLAY_MS = 10_000L;
 
     private final List<Intent> pending = new ArrayList<>();
+    private final Set<String> recently = new HashSet<>();
+    private long recentAt = 0;
 
     @Override
     public void load() {
@@ -61,11 +68,59 @@ public class ShareReceiverPlugin extends Plugin {
         if (!Intent.ACTION_SEND.equals(action) && !Intent.ACTION_SEND_MULTIPLE.equals(action) && !ACTION_QUICK.equals(action)) return false;
         // Reopening the app from Recents hands back the intent that first launched it: that share was already imported.
         if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return false;
+        String key = intentKey(intent);
+        long now = System.currentTimeMillis();
         synchronized (pending) {
+            if (now - recentAt > REPLAY_MS) recently.clear();
+            if (recently.contains(key)) return false;
+            for (Intent queued : pending) {
+                if (key.equals(intentKey(queued))) return false;
+            }
             // Copy: the activity's own intent must not be consumed twice.
             pending.add(new Intent(intent));
+            recently.add(key);
+            recentAt = now;
         }
         return true;
+    }
+
+    /** ACTION_SEND_MULTIPLE often puts EXTRA_TEXT in an ArrayList, one string per slide, frequently the same URL. */
+    private String readText(Intent intent) {
+        String text = intent.getStringExtra(Intent.EXTRA_TEXT);
+        if (text != null && !text.trim().isEmpty()) return text;
+        ArrayList<String> many = intent.getStringArrayListExtra(Intent.EXTRA_TEXT);
+        if (many == null || many.isEmpty()) return null;
+        LinkedHashSet<String> unique = new LinkedHashSet<>();
+        for (String item : many) {
+            if (item != null && !item.trim().isEmpty()) unique.add(item.trim());
+        }
+        if (unique.isEmpty()) return null;
+        return String.join("\n", unique);
+    }
+
+    private String intentKey(Intent intent) {
+        StringBuilder key = new StringBuilder();
+        String action = intent.getAction();
+        key.append(action == null ? "" : action);
+        if (ACTION_QUICK.equals(action)) {
+            String mode = intent.getStringExtra("mode");
+            key.append('\n').append(mode == null ? "capture" : mode);
+            return key.toString();
+        }
+        String text = readText(intent);
+        key.append('\n').append(text == null ? "" : text.trim());
+        String subject = intent.getStringExtra(Intent.EXTRA_SUBJECT);
+        key.append('\n').append(subject == null ? "" : subject.trim());
+        if (Intent.ACTION_SEND.equals(action)) {
+            Uri single = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri.class);
+            if (single != null) key.append('\n').append(single);
+        } else {
+            ArrayList<Uri> many = IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri.class);
+            if (many != null) {
+                for (Uri uri : many) key.append('\n').append(uri);
+            }
+        }
+        return key.toString();
     }
 
     /** Where the text waits while the user picks a place to save it (see saveFile). */
@@ -158,7 +213,7 @@ public class ShareReceiverPlugin extends Plugin {
             out.put("shortcut", mode != null ? mode : "capture");
             return out;
         }
-        String text = intent.getStringExtra(Intent.EXTRA_TEXT);
+        String text = readText(intent);
         if (text != null) out.put("text", text);
         String subject = intent.getStringExtra(Intent.EXTRA_SUBJECT);
         if (subject != null) out.put("subject", subject);

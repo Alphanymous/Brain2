@@ -7,7 +7,7 @@ import { recognizeImage } from './ocr'
 import { extractPdf } from './pdf'
 import { copyToMemory } from '../core/memoryBlob'
 import type { ClipPayload } from '../sync/pairing'
-import { parseShared, type SharedInput } from './shared'
+import { parseShared, soleRepeatedUrl, type SharedInput } from './shared'
 import { logError } from '../data/errorLog'
 import { clipFromHtml, fetchHtml, normalizeUrl } from './web'
 
@@ -24,7 +24,7 @@ export interface CaptureResult {
 export async function captureText(raw: string, onStep?: (step: CaptureStep) => void): Promise<CaptureResult> {
   const text = raw.trim()
   if (!text) return { error: 'Nothing to save.' }
-  const url = normalizeUrl(text)
+  const url = normalizeUrl(text) ?? soleRepeatedUrl(text)
   if (url) return captureUrl(url, undefined, onStep)
   onStep?.('save')
   const content = autoFormat(text)

@@ -1,7 +1,7 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core'
 import { toast } from '../ui/toast'
 import { captureFile, captureShared } from './capture'
-import { planShare, type SharedFile, type SharedPayload } from './sharePlan'
+import { claimShareImport, planShareBatch, shareFileImportKey, shareNoteImportKey, type SharedFile, type SharedPayload } from './sharePlan'
 
 interface ShareReceiverPlugin {
   getPending(): Promise<{ items: SharedPayload[] }>
@@ -24,39 +24,52 @@ function fileFrom(f: SharedFile): File {
 export function initNativeShare(): () => void {
   if (!Capacitor.isNativePlatform()) return () => {}
   const plugin = registerPlugin<ShareReceiverPlugin>('ShareReceiver')
+  let draining = false
+  let queued = false
+
   const drain = async () => {
-    let batch: SharedPayload[]
-    try {
-      batch = (await plugin.getPending()).items
-    } catch {
+    if (draining) {
+      queued = true
       return
     }
-    let saved = 0
-    for (const p of batch) {
-      if (p.shortcut) {
-        window.dispatchEvent(new CustomEvent('mv:quick', { detail: p.shortcut }))
-        continue
-      }
-      // One share, one document: text that only repeats the file (its name, link or content) is not saved again.
-      const plan = planShare(p)
-      if (plan.note) {
-        const r = await captureShared(plan.note)
-        if (r.item) saved++
-        if (r.warning) toast(r.warning, 'warn')
-        if (r.error) toast(r.error, 'error')
-      }
-      for (const f of plan.files) {
-        if (f.tooLarge || !f.b64) {
-          toast(`${f.name} is too large to import from the share sheet (40 MB limit).`, 'warn')
-          continue
+    draining = true
+    try {
+      do {
+        queued = false
+        let batch: SharedPayload[]
+        try {
+          batch = (await plugin.getPending()).items
+        } catch {
+          return
         }
-        const r = await captureFile(fileFrom(f))
-        if (r.item) saved++
-        if (r.warning) toast(r.warning, 'warn')
-        if (r.error) toast(r.error, 'error')
-      }
+        const planned = planShareBatch(batch)
+        let saved = 0
+        for (const shortcut of planned.shortcuts) {
+          window.dispatchEvent(new CustomEvent('mv:quick', { detail: shortcut }))
+        }
+        for (const note of planned.notes) {
+          if (!claimShareImport(shareNoteImportKey(note))) continue
+          const r = await captureShared(note)
+          if (r.item) saved++
+          if (r.warning) toast(r.warning, 'warn')
+          if (r.error) toast(r.error, 'error')
+        }
+        for (const f of planned.files) {
+          if (f.tooLarge || !f.b64) {
+            toast(`${f.name} is too large to import from the share sheet (40 MB limit).`, 'warn')
+            continue
+          }
+          if (!claimShareImport(shareFileImportKey(f))) continue
+          const r = await captureFile(fileFrom(f))
+          if (r.item) saved++
+          if (r.warning) toast(r.warning, 'warn')
+          if (r.error) toast(r.error, 'error')
+        }
+        if (saved) toast(`Saved ${saved} shared item${saved === 1 ? '' : 's'}`, 'ok', { label: 'View', href: '#/library?c=new' })
+      } while (queued)
+    } finally {
+      draining = false
     }
-    if (saved) toast(`Saved ${saved} shared item${saved === 1 ? '' : 's'}`, 'ok', { label: 'View', href: '#/library?c=new' })
   }
 
   void drain()
