@@ -133,7 +133,7 @@ src/ui        React screens: Home, Daily, Library, Item, Prompts, Graph (canvas)
 electron/     main + preload (local static server, CORS-free fetch, pairing, folder sync, weekly backups)
 scripts/      icon generation, Android setup + APK build, release tag
 docs/         feature guide, Google Drive setup, phone pairing and clipper
-assets/       Brain2 banner and icon masters (`brain2-banner.png`, `brain2-icon.png`); `icon-only.png` from `npm run icons`
+assets/       Brain2 banner and galaxy-constellation icon master (`brain2-banner.png`, `brain2-icon.png`); `npm run icons` sizes the master for PWA, Electron and Android
 ```
 
 ## Design choices
