@@ -147,6 +147,24 @@ describe('projection', () => {
   })
 })
 
+describe('lighting', () => {
+  it('is fully lit when the cloud is flat (no perspective)', () => {
+    const nodes = cloud(40), looks = nodes.map(lookOf), s = cloudStats(nodes), out = newPlaced(nodes.length)
+    place(nodes, looks, s, { x: 0, y: 0, scale: 1 }, 0, 0, 0, false, out)
+    expect([...out.lit].every((v) => v === 1)).toBe(true)
+  })
+
+  it('lights the front of the ball more than the back', () => {
+    const s = { mx: 0, my: 0, radius: 100 }
+    const view = { x: 0, y: 0, scale: 1 }
+    const front = placePoint(0, 0, 1, s, view, 0, 1)
+    const back = placePoint(0, 0, -1, s, view, 0, 1)
+    expect(front.lit).toBeGreaterThan(back.lit)
+    expect(front.lit).toBeGreaterThan(0.5)
+    expect(back.lit).toBeLessThan(0.6)
+  })
+})
+
 describe('placePoint tilt (3D Space)', () => {
   const s = { mx: 0, my: 0, radius: 100 }
   const view = { x: 0, y: 0, scale: 1 }

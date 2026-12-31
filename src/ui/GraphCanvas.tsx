@@ -34,12 +34,14 @@ import { DEFAULT_DISPLAY, type GraphDisplay } from './graphSettings'
 import { createAtlasScene, type AtlasScene } from './graphAtlas'
 import { placeLabels, type PlacedLabel } from './graphLabels'
 import {
+  depthFog,
   drawBrightSky,
   drawItemShape,
   drawLabelPill,
   drawLabelText,
   drawRegionName,
   drawRipple,
+  drawSphereHalo,
   easeInOut,
   flareSprite,
   glowSprite,
@@ -47,10 +49,12 @@ import {
   kindColor,
   makeDust,
   makeSky,
+  mixLit,
   muteColor,
   neonRgb,
   paintBackdrop,
   paintNeonBackdrop,
+  paintSpaceBackdrop,
   pillFont,
   readPalette,
   regionFont,
@@ -109,11 +113,15 @@ const hexRgb = (hex: string): RGB => [parseInt(hex.slice(1, 3), 16), parseInt(he
 export type GraphViewKind = 'cloud' | 'atlas' | 'space'
 
 /** Space view: how far it leans back to start with, how fast it turns by itself and how a drag turns it. */
-const SPACE_PITCH = -0.38
-const SPACE_SPIN = 0.16
+const SPACE_PITCH = -0.46
+const SPACE_SPIN = 0.11
 const ORBIT_PER_PX = 0.0085
+/** Space neon: cool neural grey for quiet lines; lit ones keep their colour. */
+const SPACE_LINK = 'rgb(92,138,168)'
 
 const RIPPLE_MS = 1100
+/** Click punch: the picked star swells and eases back. */
+const PUNCH_MS = 480
 const TAP_MS = 380
 /** Layout steps per frame after the first unfold (a drag reheats it): steady motion you can follow. */
 const LIVE_TICKS = 2
@@ -166,6 +174,10 @@ interface Scene {
   selectedId: string | null | undefined
   selected: number
   hover: number
+  /** 0..1 ease toward a hovered or selected star, so dimming and size don't snap. */
+  hoverMix: number
+  /** Brief swell on the star just picked. */
+  punch: { idx: number; t0: number } | null
   view: View
   fitScale: number
   autoFit: boolean
@@ -196,7 +208,7 @@ function emptyScene(): Scene {
     layout: createCloudLayout({ nodes: [], edges: [] }),
     looks: [], colors: [], css: [], muted: [], sprites: [], ranked: new Int32Array(0), regionOfNode: new Int32Array(0), regionNames: [], regionColors: [], neighbours: [], edgeGroups: [],
     placed: newPlaced(0), order: [], stats: { mx: 0, my: 0, radius: 1 }, angle: 0,
-    highlight: null, selectedId: undefined, selected: -1, hover: -1,
+    highlight: null, selectedId: undefined, selected: -1, hover: -1, hoverMix: 0, punch: null,
     view: { x: 0, y: 0, scale: 1 }, fitScale: 1, autoFit: true, fitted: false, flight: null,
     spin: true, amp: 0, reveal: null, ripple: null, signals: [], settledReported: false, drawn: false,
     yaw: 0, pitch: 0, pitchTo: 0, orbiting: false, hubDegree: Infinity,
@@ -418,8 +430,9 @@ export const GraphCanvas = forwardRef<GraphHandle, Props>(function GraphCanvas({
     const sky = makeSky(isCompact() ? 60 : 260)
     const dust: Dust[] = makeDust(isCompact() ? 70 : 240)
     let backdrop: HTMLCanvasElement | null = null
-    /** Style the backdrop was painted for; the neon style has its own calm sky. */
-    let backdropNeon = false
+    /** Which sky is baked: Space has its own galaxy-neural field. */
+    let backdropKind = ''
+    const skyKind = () => (propsRef.current.view === 'space' && !isCompact() ? 'space' : propsRef.current.display.style === 'neon' ? 'neon' : 'galaxy')
     let raf = 0
     let alive = true
     let visible = true
@@ -432,7 +445,7 @@ export const GraphCanvas = forwardRef<GraphHandle, Props>(function GraphCanvas({
     let atlasMoving = false
     const widths = new Map<string, number>()
     const nodeById = { get: (id: string) => nodeByIdRef.current.get(id) }
-    const dustPoint: Point = { x: 0, y: 0, f: 1 }
+    const dustPoint: Point = { x: 0, y: 0, f: 1, lit: 1 }
 
     const kick = (stale = false) => {
       dirty = true
@@ -443,8 +456,12 @@ export const GraphCanvas = forwardRef<GraphHandle, Props>(function GraphCanvas({
 
     const repaint = () => {
       const { w, h, dpr } = sizeRef.current
-      backdropNeon = propsRef.current.display.style === 'neon'
-      backdrop = backdropNeon ? paintNeonBackdrop(w, h, dpr, sky) : paintBackdrop(w, h, dpr, (paletteRef.current ??= readPalette()), sky, isCompact())
+      const kind = skyKind()
+      backdropKind = kind
+      const pal = (paletteRef.current ??= readPalette())
+      backdrop = kind === 'space' ? paintSpaceBackdrop(w, h, dpr, pal, sky, isCompact())
+        : kind === 'neon' ? paintNeonBackdrop(w, h, dpr, sky)
+        : paintBackdrop(w, h, dpr, pal, sky, isCompact())
     }
     const resize = () => {
       const r = wrap.getBoundingClientRect()
@@ -598,6 +615,18 @@ export const GraphCanvas = forwardRef<GraphHandle, Props>(function GraphCanvas({
         sc.amp = swayTo > sc.amp ? Math.min(1, sc.amp + dt * 0.8) : Math.max(0, sc.amp - dt * 0.8)
         busy = dirty = true
       }
+      const hoverTo = sc.hover >= 0 || sc.selected >= 0 ? 1 : 0
+      if (sc.hoverMix !== hoverTo) {
+        if (calm) sc.hoverMix = hoverTo
+        else sc.hoverMix += (hoverTo - sc.hoverMix) * Math.min(1, dt * 8)
+        if (Math.abs(sc.hoverMix - hoverTo) < 0.004) sc.hoverMix = hoverTo
+        busy = dirty = true
+      }
+      if (sc.punch) {
+        if (sc.punch.t0 < 0) sc.punch.t0 = now
+        if (now - sc.punch.t0 > PUNCH_MS) sc.punch = null
+        else busy = dirty = true
+      }
 
       if (sc.autoFit && !sc.fitted) {
         const to = fitTarget()
@@ -621,8 +650,8 @@ export const GraphCanvas = forwardRef<GraphHandle, Props>(function GraphCanvas({
       }
       if (sc.reveal && sc.layout.settled && (sc.fitted || !sc.autoFit) && !sc.flight && sc.drawn) reveal()
 
-      // After settling only the sway, drift and pulses move, at about 30 frames a second (25 in the preview).
-      const animating = ambient || (!!sc.ripple && !calm)
+      // After settling only the sway, drift, pulses and hover ease move, at about 30 frames a second (25 in the preview).
+      const animating = ambient || (!!sc.ripple && !calm) || sc.hoverMix !== hoverTo || !!sc.punch
       const interval = isCompact() ? 40 : 33
       // Unfolding: when a frame is costly to draw, draw less often so the layout settles sooner.
       const due = sc.layout.settled || now - lastDraw >= Math.min(150, drawMs * 2)
@@ -698,10 +727,12 @@ export const GraphCanvas = forwardRef<GraphHandle, Props>(function GraphCanvas({
       const amp = space ? 1 : flatCloud ? 0 : sc.amp
       const pitch = space ? sc.pitch : 0
       sc.angle = space ? sc.yaw : flatCloud ? 0 : swayAngle(t, sc.amp)
-      if (sc.placed.sx.length !== count) sc.placed = newPlaced(count)
+      if (sc.placed.sx.length !== count || !sc.placed.lit) sc.placed = newPlaced(count)
       place(nodes, sc.looks, sc.stats, sc.view, sc.angle, amp, t, ambient, sc.placed, pitch)
       updateGizmo(space, sc.angle, pitch)
-      const { sx, sy, f } = sc.placed
+      const { sx, sy, f, lit } = sc.placed
+      /** Galaxy-neural pass: 3D Space on the full graph (not the dashboard preview). */
+      const spaceFx = space && !compactMode
       const scale = sc.view.scale
       const zoom = scale / (sc.fitScale || 1)
       const disp = propsRef.current.display
@@ -711,8 +742,20 @@ export const GraphCanvas = forwardRef<GraphHandle, Props>(function GraphCanvas({
       const flat = stars || neon
       /** Neon style: a note with one link or none is a quiet grey leaf. */
       const leaf = (i: number) => neon && nodes[i].node.kind === 'item' && nodes[i].degree <= 1 && !hub(i)
-      if (neon !== backdropNeon) repaint()
-      const radius = (i: number) => sizeOf(sc.looks[i], scale, f[i]) * disp.nodeSize
+      if (skyKind() !== backdropKind) repaint()
+      const pop = (i: number) => {
+        let k = 1
+        if (i === sc.hover) k *= 1 + 0.34 * sc.hoverMix
+        else if (i === sc.selected) k *= 1 + 0.16 * sc.hoverMix
+        else if (focus >= 0 && sc.neighbours[focus]?.includes(i)) k *= 1 + 0.08 * sc.hoverMix
+        const punch = sc.punch
+        if (punch && punch.idx === i && punch.t0 >= 0) {
+          const age = Math.min(1, (now - punch.t0) / PUNCH_MS)
+          k *= 1 + 0.3 * (1 - age) * Math.sin(age * Math.PI)
+        }
+        return k
+      }
+      const radius = (i: number) => sizeOf(sc.looks[i], scale, f[i]) * disp.nodeSize * pop(i)
       const hub = (i: number) => nodes[i].node.kind === 'item' && nodes[i].degree >= sc.hubDegree
 
       g.setTransform(1, 0, 0, 1, 0, 0)
@@ -721,8 +764,8 @@ export const GraphCanvas = forwardRef<GraphHandle, Props>(function GraphCanvas({
       if (backdrop) g.drawImage(backdrop, 0, 0)
       else g.clearRect(0, 0, canvas.width, canvas.height)
       g.setTransform(dpr, 0, 0, dpr, 0, 0)
-      // foreground sky stars: flared, and twinkling unless motion is reduced
-      if (!low && !neon) drawBrightSky(g, sky, w, h, ambient ? t : null)
+      // foreground sky stars: flared, and twinkling unless motion is reduced (Space neon keeps a quieter field)
+      if (!low && (!neon || spaceFx)) drawBrightSky(g, sky, w, h, ambient && !calm ? t : null)
       // Twinkle: every star breathes a little, each at its own pace (steady with reduced motion).
       const twinkle = (i: number) => (ambient ? 0.8 + 0.2 * Math.sin(t * (1.1 + (i % 7) * 0.17) + ((i * 7.31) % 6.283)) : 1)
 
@@ -730,10 +773,19 @@ export const GraphCanvas = forwardRef<GraphHandle, Props>(function GraphCanvas({
       const near = focus >= 0 ? new Set([focus, ...sc.neighbours[focus]]) : null
       const hl = sc.highlight
       const dimmed = (i: number) => (!!near && !near.has(i)) || (!!hl && !hl.has(i) && i !== focus)
+      const fade = (i: number) => {
+        const search = !!hl && !hl.has(i) && i !== focus
+        const away = !!near && !near.has(i)
+        return (search ? 0.16 : 1) * (away ? 0.16 + 0.84 * (1 - sc.hoverMix) : 1)
+      }
 
       // dust: faint specks around the cloud that sway with it
       g.globalCompositeOperation = 'lighter'
-      if (count && !low && !neon) {
+      if (spaceFx && count) {
+        const mid = placePoint(sc.stats.mx, sc.stats.my, 0, sc.stats, sc.view, sc.angle, amp, dustPoint, pitch)
+        drawSphereHalo(g, mid.x, mid.y, sc.stats.radius * Math.SQRT2 * scale * mid.f, t, calm)
+      }
+      if (count && !low && (!neon || spaceFx)) {
         g.fillStyle = 'rgb(190,205,225)'
         const R = sc.stats.radius
         for (const d of dust) {
@@ -764,8 +816,8 @@ export const GraphCanvas = forwardRef<GraphHandle, Props>(function GraphCanvas({
         const cx = ax[r] / an[r], cy = ay[r] / an[r]
         const reach = Math.max(28, Math.sqrt(a2[r] / an[r]) * 2.4)
         if (cx < -reach || cx > w + reach || cy < -reach || cy > h + reach) continue
-        if (!flat) {
-          g.globalAlpha = near || hl ? 0.35 : compactMode ? 0.7 : 0.85
+        if (!flat || spaceFx) {
+          g.globalAlpha = (near || hl ? 0.35 : compactMode ? 0.7 : 0.85) * (spaceFx ? 0.38 : 1)
           g.drawImage(hazeSprite(sc.regionColors[r]), cx - reach, cy - reach, reach * 2, reach * 2)
         }
         if (cx > 0 && cx < w && cy > 0 && cy < h) regionsOnScreen.push({ name: sc.regionNames[r], x: cx, y: cy })
@@ -780,29 +832,36 @@ export const GraphCanvas = forwardRef<GraphHandle, Props>(function GraphCanvas({
       g.lineCap = 'round'
       // 0: ordinary, 1: dimmed (outside the search), 2: lit (touches the focused node)
       const classOf = (a: number, b: number) => (focus >= 0 && (a === focus || b === focus) ? 2 : hl && !hl.has(a) && !hl.has(b) ? 1 : 0)
-      // Neon style: long lines (reaching across the cloud) are drawn much fainter, so the eye sees the short local web.
+      // Neon Cloud: long lines fade. Space: far-in-depth lines fade, so the sphere reads as volume.
       const reach = sc.stats.radius * scale * NEON_LINK_REACH, reach2 = reach * reach
       const far = (a: number, b: number) => (sx[a] - sx[b]) ** 2 + (sy[a] - sy[b]) ** 2 > reach2
+      const depthBand = (a: number, b: number) => {
+        const fog = depthFog((f[a] + f[b]) * 0.5)
+        return fog < 0.52 ? 0 : fog < 0.78 ? 1 : 2
+      }
+      const spansOf = (pass: number) => (spaceFx && pass !== 2 ? [0, 1, 2] : neon && pass !== 2 ? [0, 1] : [-1])
       for (const pass of [0, 1, 2]) {
-        for (const grp of sc.edgeGroups) for (const span of neon && pass !== 2 ? [0, 1] : [-1]) {
+        for (const grp of sc.edgeGroups) for (const span of spansOf(pass)) {
           let any = false
           g.beginPath()
           for (let k = 0; k < grp.pairs.length; k += 2) {
             const a = grp.pairs[k], b = grp.pairs[k + 1]
             if (classOf(a, b) !== pass || off(a, b)) continue
-            if (span >= 0 && far(a, b) !== (span === 1)) continue
+            if (spaceFx && span >= 0 && depthBand(a, b) !== span) continue
+            if (!spaceFx && span >= 0 && far(a, b) !== (span === 1)) continue
             g.moveTo(sx[a], sy[a])
             g.lineTo(sx[b], sy[b])
             any = true
           }
           if (!any) continue
-          const grey = neon ? NEON_LINK : STAR_LINK
+          const grey = spaceFx ? SPACE_LINK : neon ? NEON_LINK : STAR_LINK
           g.strokeStyle = flat && pass !== 2 ? grey : grp.css
           if (pass === 2) {
             // lit lines: a wide soft glow, the line itself, then light flowing along it towards the focus
-            g.globalAlpha = 0.22
-            g.lineWidth = width * 7
+            g.globalAlpha = spaceFx ? 0.32 : 0.22
+            g.lineWidth = width * (spaceFx ? 9 : 7)
             g.stroke()
+            g.strokeStyle = grp.css
             g.globalAlpha = 0.95
             g.lineWidth = width * 2.2
             g.stroke()
@@ -815,20 +874,32 @@ export const GraphCanvas = forwardRef<GraphHandle, Props>(function GraphCanvas({
               g.setLineDash([])
             }
           } else {
-            const base = (grp.link ? (focus >= 0 ? 0.12 : 0.42) : focus >= 0 ? 0.05 : quiet) * (stars ? 0.7 : neon ? 0.5 : 1)
-            const alpha = pass === 1 ? base * 0.25 : base
-            if (pass === 0 && !low && !neon && edgeCount < EDGE_GLOW_LIMIT) {
+            const spaceMul = spaceFx ? 0.72 : neon ? 0.5 : 1
+            const base = (grp.link ? (focus >= 0 ? 0.12 : 0.42) : focus >= 0 ? 0.05 : quiet) * (stars ? 0.7 : spaceMul)
+            const band = spaceFx ? (span === 0 ? 0.28 : span === 1 ? 0.62 : 1) : span === 1 ? NEON_FAR_ALPHA : 1
+            const alpha = (pass === 1 ? base * 0.25 : base) * band
+            if (pass === 0 && !low && (!neon || spaceFx) && edgeCount < EDGE_GLOW_LIMIT) {
               // a soft glow under each line, in the line's own colour, so the web reads as light
               g.strokeStyle = grp.css
-              g.globalAlpha = alpha * (grp.link ? 0.4 : 0.28)
-              g.lineWidth = width * (grp.link ? 5 : 3.5)
+              g.globalAlpha = alpha * (grp.link ? 0.4 : 0.28) * (spaceFx ? 0.85 : 1)
+              g.lineWidth = width * (grp.link ? (spaceFx ? 6 : 5) : 3.5)
               g.stroke()
               g.strokeStyle = flat ? grey : grp.css
             }
-            g.globalAlpha = alpha * (span === 1 ? NEON_FAR_ALPHA : 1)
+            g.globalAlpha = alpha
             g.lineWidth = width * (grp.link ? (neon ? 1.15 : 1.4) : neon ? 0.85 : 1)
             g.stroke()
           }
+        }
+      }
+      // Neural synapses: a spark on each lit link, pulsing so the neighbourhood reads as firing.
+      if (spaceFx && focus >= 0 && !low && !calm) {
+        for (const n of sc.neighbours[focus]) {
+          if (off(focus, n)) continue
+          const mx = (sx[focus] + sx[n]) / 2, my = (sy[focus] + sy[n]) / 2
+          const size = 9 + 5 * (0.5 + 0.5 * Math.sin(t * 3.2 + n * 0.7))
+          g.globalAlpha = 0.5 * fade(n)
+          g.drawImage(glowSprite(sc.colors[focus], 64), mx - size / 2, my - size / 2, size, size)
         }
       }
 
@@ -853,8 +924,8 @@ export const GraphCanvas = forwardRef<GraphHandle, Props>(function GraphCanvas({
         }
       }
 
-      // travelling pulses along connections, like signals passing between notes
-      if (ambient && edgeCount && !compactMode && !low && !neon) {
+      // travelling pulses along connections, like signals passing between notes (Space neon keeps a few)
+      if (ambient && edgeCount && !compactMode && !low && (!neon || spaceFx)) {
         const step = Math.min(0.1, Math.max(0, (now - lastDraw) / 1000))
         if (sc.signals.length !== Math.min(SIGNALS, edgeCount)) {
           sc.signals = Array.from({ length: Math.min(SIGNALS, edgeCount) }, (_, k) => ({
@@ -912,22 +983,23 @@ export const GraphCanvas = forwardRef<GraphHandle, Props>(function GraphCanvas({
         if (!visibleNode(i, r) || (low && kind === 'item' && r < 3 && i !== focus)) continue
         // Stars style: every star gets a small bloom; hubs and the focus a full glow. The crisp dot is drawn on top.
         // Neon style: a tight halo on coloured dots, a wider one on hubs and the focus, none on grey leaves.
-        const full = !flat || i === focus || hub(i)
+        const full = !flat || i === focus || hub(i) || (spaceFx && !leaf(i))
         if (!full && (low || kind !== 'item' || leaf(i))) continue
-        const halo = full ? r * (kind === 'folder' ? 2.6 : neon ? 3 : 3.4) * (i === focus ? 1.5 : 1) : r * (neon ? 2.1 : 2.4)
+        const halo = full ? r * (kind === 'folder' ? 2.6 : neon ? (spaceFx ? 3.8 : 3) : 3.4) * (i === focus ? 1.55 : 1) : r * (neon ? (spaceFx ? 2.6 : 2.1) : 2.4)
         const bloom = stars ? (full ? 0.6 : 0.4) : neon ? (full ? 0.7 : 0.65) : 1
-        g.globalAlpha = (dimmed(i) ? 0.15 : 1) * (kind === 'tag' ? 0.5 : 0.8) * bloom * twinkle(i)
+        const fog = spaceFx ? depthFog(f[i]) * (0.55 + 0.45 * (lit[i] ?? 1)) : 1
+        g.globalAlpha = fade(i) * (kind === 'tag' ? 0.5 : 0.8) * bloom * twinkle(i) * fog
         g.drawImage(sc.sprites[i], sx[i] - halo, sy[i] - halo, halo * 2, halo * 2)
       }
-      // lens flares on the busiest stars and the focus, turning slowly
-      if (!lite && !low && !neon) {
+      // lens flares on the busiest stars and the focus, turning slowly (Space neon: fewer, quieter)
+      if (!lite && !low && (!neon || spaceFx)) {
         let shown = 0
         const flare = (i: number) => {
           const r = radius(i)
           if (!visibleNode(i, r)) return
           const big = i === focus || i === sc.selected
-          const size = r * (big ? 15 : 10) * (stars ? 1 : 0.85)
-          g.globalAlpha = (dimmed(i) ? 0.08 : big ? 0.95 : 0.6) * twinkle(i)
+          const size = r * (big ? 15 : 10) * (stars ? 1 : spaceFx && neon ? 0.7 : 0.85)
+          g.globalAlpha = fade(i) * (dimmed(i) ? 0.5 : big ? 0.95 : spaceFx && neon ? 0.42 : 0.6) * twinkle(i)
           g.save()
           g.translate(sx[i], sy[i])
           if (!calm) g.rotate(t * 0.06 + ((i * 2.17) % 6.283))
@@ -949,7 +1021,7 @@ export const GraphCanvas = forwardRef<GraphHandle, Props>(function GraphCanvas({
         const r = radius(i)
         if (!visibleNode(i, r)) continue
         const css = sc.css[i]
-        const alpha = dimmed(i) ? 0.15 : 1
+        const alpha = fade(i) * (spaceFx ? depthFog(f[i], 0.42) : 1)
         g.globalAlpha = alpha
         if (lite && n.kind === 'item') {
           const side = Math.max(1.6, r)
@@ -959,16 +1031,23 @@ export const GraphCanvas = forwardRef<GraphHandle, Props>(function GraphCanvas({
           // a small vivid dot; a hub is a larger white dot with a thin ring in its colour; a leaf a quiet grey dot
           const big = hub(i)
           const quiet = leaf(i)
-          g.fillStyle = big ? 'rgb(248,250,253)' : quiet ? sc.muted[i] : css
+          const body = quiet ? sc.muted[i] : spaceFx && !big ? `rgb(${mixLit(sc.colors[i], lit[i] ?? 1).join(',')})` : css
+          g.fillStyle = big ? 'rgb(248,250,253)' : body
           g.globalAlpha = alpha * (quiet ? 0.8 : 1)
           g.beginPath()
-          g.arc(sx[i], sy[i], Math.max(1.2, r * (big ? 1 : quiet ? 0.5 : 0.68)), 0, Math.PI * 2)
+          g.arc(sx[i], sy[i], Math.max(1.2, r * (big ? 1 : quiet ? (spaceFx ? 0.58 : 0.5) : spaceFx ? 0.78 : 0.68)), 0, Math.PI * 2)
           g.fill()
-          if (big) {
+          if (big || (spaceFx && !quiet)) {
             g.strokeStyle = css
-            g.globalAlpha = alpha * 0.85
-            g.lineWidth = Math.max(1, r * 0.2)
+            g.globalAlpha = alpha * (big ? 0.85 : 0.4)
+            g.lineWidth = Math.max(0.8, r * (big ? 0.2 : 0.12))
             g.stroke()
+          }
+          if (spaceFx && !quiet) {
+            g.fillStyle = `rgba(255,255,255,${0.28 + 0.5 * (lit[i] ?? 1)})`
+            g.beginPath()
+            g.arc(sx[i], sy[i], Math.max(0.6, r * 0.28), 0, Math.PI * 2)
+            g.fill()
           }
         } else if (stars && n.kind === 'item') {
           // a dot in its colour; a hub is a bright white dot ringed in its colour
@@ -1031,8 +1110,14 @@ export const GraphCanvas = forwardRef<GraphHandle, Props>(function GraphCanvas({
         g.beginPath()
         g.arc(sx[i], sy[i], Math.max(7, radius(i) * 1.7) + (calm ? 0 : Math.sin(t * 3) * 0.8), 0, Math.PI * 2)
         g.stroke()
-        // a targeting reticle: two arcs turning in opposite directions and four ticks (not in the calm neon style)
-        if (!neon) {
+        // a targeting reticle: two arcs turning in opposite directions and four ticks (Space neon: a quiet cyan ring)
+        if (neon && spaceFx) {
+          g.strokeStyle = 'rgba(120,220,255,0.55)'
+          g.lineWidth = 1
+          g.beginPath()
+          g.arc(sx[i], sy[i], Math.max(11, radius(i) * 2.35) + (calm ? 0 : Math.sin(t * 2.2) * 0.9), 0, Math.PI * 2)
+          g.stroke()
+        } else if (!neon) {
           const ring = Math.max(13, radius(i) * 2.9)
           const spin = calm ? 0 : t * 0.9
           g.strokeStyle = sc.css[i]
@@ -1255,7 +1340,8 @@ export const GraphCanvas = forwardRef<GraphHandle, Props>(function GraphCanvas({
         }
         return
       }
-      if (Math.hypot(p.x - drag.start.x, p.y - drag.start.y) > (e.pointerType === 'touch' ? 8 : 4)) drag.moved = true
+      // Space: a click is easy to jitter into a tiny orbit; give it a slightly wider slop than Cloud's node drag.
+      if (Math.hypot(p.x - drag.start.x, p.y - drag.start.y) > (e.pointerType === 'touch' || isSpace() ? 10 : 4)) drag.moved = true
       if (!drag.moved || isCompact()) return
       if (isSpace()) {
         // Turn around the vertical axis with sideways moves, tilt with up and down ones.
@@ -1488,6 +1574,7 @@ export const GraphCanvas = forwardRef<GraphHandle, Props>(function GraphCanvas({
     const idx = selectedId ? (sc.layout.index.get(selectedId) ?? -1) : -1
     sc.selected = idx
     sc.ripple = idx >= 0 && !calm ? { idx, t0: -1 } : null
+    sc.punch = idx >= 0 && !calm ? { idx, t0: -1 } : null
     sc.reveal = idx >= 0 ? { zoom: first } : null
     atlasRef.current?.setSelected(selectedId)
     kickRef.current(true)

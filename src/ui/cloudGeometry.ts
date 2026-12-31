@@ -9,13 +9,15 @@ import { hash01 } from '../core/hash'
 /** Radians the cloud turns to each side while swaying, and how fast. */
 export const SWAY = 0.45
 const SWAY_SPEED = 0.13
-/** World units over which perspective scales a node by about 2x. */
-const DEPTH_RANGE = 1400
+/** World units over which perspective scales a node by about 2x. Smaller = rounder, more 3D. */
+const DEPTH_RANGE = 1100
+/** Extra perspective punch on top of the radius scaling. */
+const PERSPECTIVE = 1.72
 /** Drift, travelling pulses and the sway only below this many nodes; plain dots above LITE_LIMIT until zoomed in. */
 export const AMBIENT_LIMIT = 3000
 export const LITE_LIMIT = 3500
 /** Ambient drift, in pixels. */
-const DRIFT = 1.6
+const DRIFT = 2.2
 /** Largest scale a fit may choose, so one or two notes don't fill the screen. */
 const MAX_FIT_SCALE = 2.4
 
@@ -65,7 +67,7 @@ export const MAX_PITCH = 1.1
 interface Turn { s: CloudStats; cos: number; sin: number; pc: number; ps: number; k: number; amp: number; ball: boolean }
 const turning = (s: CloudStats, angle: number, amp: number, pitch = 0, ball = true): Turn => ({
   s, cos: Math.cos(angle), sin: Math.sin(angle), pc: Math.cos(pitch), ps: Math.sin(pitch),
-  k: ((300 / Math.max(120, s.radius)) * 1.4) / DEPTH_RANGE, amp, ball,
+  k: ((300 / Math.max(120, s.radius)) * PERSPECTIVE) / DEPTH_RANGE, amp, ball,
 })
 
 /** The edge of the cloud as a uniform disc, in RMS radii: notes fill a ball of this radius. */
@@ -83,8 +85,11 @@ export function depthAt(s: CloudStats, x: number, y: number, zr: number, ball = 
 }
 
 /** A projected point; reused as scratch so a frame allocates nothing per node. */
-export interface Point { x: number; y: number; f: number }
-const scratch: Point = { x: 0, y: 0, f: 1 }
+export interface Point { x: number; y: number; f: number; lit: number }
+const scratch: Point = { x: 0, y: 0, f: 1, lit: 1 }
+/** Key light in camera space: upper-left and a little in front, so the sphere has a face and a dark side. */
+const Lx = -0.35, Ly = -0.62, Lz = 0.7
+const Llen = Math.hypot(Lx, Ly, Lz)
 
 /** Where a world point lands at view scale 1 and offset 0, and its perspective factor, written into `out`. */
 function turnInto(t: Turn, x: number, y: number, zr: number, out: Point) {
@@ -96,11 +101,19 @@ function turnInto(t: Turn, x: number, y: number, zr: number, out: Point) {
   out.x = t.s.mx + across * f
   out.y = t.s.my + up * f
   out.f = f
+  if (t.amp <= 0) {
+    out.lit = 1
+    return
+  }
+  const nlen = Math.hypot(across, up, depth) || 1
+  out.lit = 0.28 + 0.72 * Math.max(0, (across * Lx + up * Ly + depth * Lz) / (nlen * Llen))
 }
 
-/** Screen positions and perspective factors, reused between frames. */
-export interface Placed { sx: Float64Array; sy: Float64Array; f: Float64Array }
-export const newPlaced = (count: number): Placed => ({ sx: new Float64Array(count), sy: new Float64Array(count), f: new Float64Array(count) })
+/** Screen positions, perspective and lighting, reused between frames. */
+export interface Placed { sx: Float64Array; sy: Float64Array; f: Float64Array; lit: Float64Array }
+export const newPlaced = (count: number): Placed => ({
+  sx: new Float64Array(count), sy: new Float64Array(count), f: new Float64Array(count), lit: new Float64Array(count),
+})
 
 export function place(nodes: CloudNode[], looks: Look[], s: CloudStats, view: View, angle: number, amp: number, time: number, drift: boolean, out: Placed, pitch = 0) {
   const t = turning(s, angle, amp, pitch)
@@ -112,12 +125,12 @@ export function place(nodes: CloudNode[], looks: Look[], s: CloudStats, view: Vi
       x += Math.sin(time * 0.35 + look.phase) * DRIFT
       y += Math.cos(time * 0.29 + look.phase * 1.3) * DRIFT
     }
-    out.sx[i] = x; out.sy[i] = y; out.f[i] = scratch.f
+    out.sx[i] = x; out.sy[i] = y; out.f[i] = scratch.f; out.lit[i] = scratch.lit
   }
 }
 
 /** Project one world point (dust, a region centre) the same way as the nodes, into `out` (a new point if omitted). */
-export function placePoint(x: number, y: number, zr: number, s: CloudStats, view: View, angle: number, amp: number, out: Point = { x: 0, y: 0, f: 1 }, pitch = 0, ball = true): Point {
+export function placePoint(x: number, y: number, zr: number, s: CloudStats, view: View, angle: number, amp: number, out: Point = { x: 0, y: 0, f: 1, lit: 1 }, pitch = 0, ball = true): Point {
   turnInto(turning(s, angle, amp, pitch, ball), x, y, zr, out)
   out.x = out.x * view.scale + view.x
   out.y = out.y * view.scale + view.y
