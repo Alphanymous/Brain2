@@ -51,7 +51,7 @@ export function clearErrors(): void {
 /** Plain-text report for pasting into a message. */
 export function formatErrors(version: string, platform: string): string {
   const lines = readErrors().map((e) => `${new Date(e.at).toISOString()} ${e.where}: ${e.message}${e.detail ? ` — ${e.detail}` : ''}`)
-  return [`Mindvault ${version} (${platform})`, ...(lines.length ? lines : ['No errors recorded.'])].join('\n')
+  return [`Brain2 ${version} (${platform})`, ...(lines.length ? lines : ['No errors recorded.'])].join('\n')
 }
 
 /** Record errors nothing else caught (a failed promise in a click handler, a crash in a callback). */

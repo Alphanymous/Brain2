@@ -42,9 +42,9 @@ interface CaptureState {
   dictate: boolean
 }
 
-/** The page name under "Mindvault" in the phone top bar. */
+/** The page name under "Brain2" in the phone top bar. */
 const PAGE_NAME: Partial<Record<Route['name'], string>> = {
-  home: 'Home', daily: 'Daily notes', graph: 'Knowledge graph', library: 'Library',
+  home: 'Home', daily: 'Daily', graph: 'Knowledge graph', library: 'Library',
   prompts: 'Prompts', clusters: 'Clusters', settings: 'Settings',
 }
 
@@ -68,7 +68,7 @@ export function App() {
       const light = settings.theme === 'light' || (settings.theme === 'system' && mq.matches)
       root.setAttribute('data-theme', light ? 'light' : 'dark')
       const bg = getComputedStyle(root).getPropertyValue('--bg').trim()
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg || '#060a12')
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg || '#060911')
     }
     apply()
     mq.addEventListener('change', apply)
@@ -272,8 +272,8 @@ export function App() {
     <div className="shell">
       <aside className="sidebar" aria-label="Navigation">
         <div className="brand-row">
-          <a className="brand" href="#/home" aria-label="Mindvault home">
-            <img src="icon.svg" alt="" width={28} height={28} /> <span>Mindvault</span>
+          <a className="brand" href="#/home" aria-label="Brain2 home">
+            <img src="icon.svg" alt="" width={28} height={28} /> <span>Brain2</span>
           </a>
           <StreakPill streak={streak} />
         </div>
@@ -326,7 +326,7 @@ export function App() {
           <a className="appbar-brand" href="#/home">
             <img src="icon.svg" alt="" width={30} height={30} />
             <span className="appbar-names">
-              <b>Mindvault</b>
+              <b>Brain2</b>
               <small><i className="live-dot" aria-hidden="true" />{pageName}</small>
             </span>
           </a>

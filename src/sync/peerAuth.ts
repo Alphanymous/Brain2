@@ -19,7 +19,7 @@ const PROTOCOL = 'mv1'
 const REQUEST_TIMEOUT_MS = 120_000
 
 export const UNREACHABLE_MESSAGE =
-  'Can’t reach your computer. Make sure it is on, Mindvault is open there with phone pairing switched on, and both are on the same Wi-Fi. Syncing resumes by itself when it is back.'
+  'Can’t reach your computer. Make sure it is on, Brain2 is open there with phone pairing switched on, and both are on the same Wi-Fi. Syncing resumes by itself when it is back.'
 
 /** Nothing answered at the address. */
 export class PeerUnreachable extends Error {
@@ -71,7 +71,7 @@ export function signedTransport(baseUrl: string, token: string, fetchImpl: Fetch
   async function hello() {
     const mine = newNonce()
     const res = await post('/api/hello', JSON.stringify({ nonce: mine }))
-    if (res.status === 404) throw new Error('Update Mindvault on your computer to the same version as this device, then sync again.')
+    if (res.status === 404) throw new Error('Update Brain2 on your computer to the same version as this device, then sync again.')
     if (!res.ok) throw new PeerNotVerified()
     const json = (await res.json().catch(() => null)) as { session?: unknown; proof?: unknown } | null
     const id = typeof json?.session === 'string' && /^[0-9a-f]{32}$/.test(json.session) ? json.session : null

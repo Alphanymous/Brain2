@@ -13,7 +13,7 @@
   --r-lg: 16px;
   --r-xl: 24px;
   --radius: var(--r-lg);
-  --well: hsl(222 46% 5.5%);
+  --well: hsl(223 43% 5.3%); /* #080b14 recessed well */
   --hair: hsl(210 70% 82% / 0.05);
   --ring: 0 0 0 3px color-mix(in srgb, var(--blue) 22%, transparent);
   --glow-cta: 0 8px 24px -4px color-mix(in srgb, var(--blue) 45%, transparent);
@@ -36,7 +36,7 @@ input, select, textarea { background: var(--well); border-radius: var(--r); }
 .btn.primary { box-shadow: var(--glow-cta), inset 0 1px 0 hsl(0 0% 100% / .3); color: hsl(222 70% 6%); }
 .icon-btn { border-radius: var(--r); }
 .chip { border-radius: 99px; }
-.page-head h1, .home-hero h1 { letter-spacing: -.035em; }
+.page-head h1, .home-hero h1 { letter-spacing: -.025em; }
 
 /* the shared square icon holder used in dialog and section headers */
 .icon-tile {

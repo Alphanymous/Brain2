@@ -11,13 +11,13 @@ export function AboutTab() {
   const where = window.mindvault?.platform === 'electron' ? 'Windows app' : isNativeApp() ? 'Android app' : 'web app'
   return (
     <>
-      <Section icon="graph" title={`Mindvault ${__APP_VERSION__}`}>
+      <Section icon="graph" title={`Brain2 ${__APP_VERSION__}`}>
         <p className="muted">Running as the {where}. Everything is stored on this device; sync is optional.</p>
         <ul className="plain">
           <li>Home dashboard, smart collections, prompt toolbox</li>
           <li>PDF and web reader with highlights that link back to the page</li>
           <li>Search by words and topics, related notes and suggested links</li>
-          <li>Pair your phone over Wi-Fi, sync through Google Drive, share to Mindvault on Android</li>
+          <li>Pair your phone over Wi-Fi, sync through Google Drive, share to Brain2 on Android</li>
         </ul>
       </Section>
       <ErrorLog where={where} />

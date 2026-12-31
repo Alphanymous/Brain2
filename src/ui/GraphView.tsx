@@ -269,7 +269,7 @@ export function GraphView({ focus }: { focus?: string }) {
                   else if (e.key === 'Enter' && results[resultIdx]) pickResult(results[resultIdx])
                   else if (e.key === 'Escape') { setQuery(''); e.currentTarget.blur() }
                 }}
-                placeholder="Search notes, #tags or [[links]]"
+                placeholder={`Search ${full.nodes.length.toLocaleString()} notes, #tags or [[links]]`}
                 aria-label="Find in the graph"
                 role="combobox"
                 aria-expanded={searchFocused && results.length > 0}
@@ -502,7 +502,7 @@ export function GraphView({ focus }: { focus?: string }) {
           {connections.length > 0 && (
             <>
               <div className="insp-sub">
-                <span className="caps" title={similar.size ? 'Closest first: how alike the notes read' : undefined}>Direct connections ({connections.length})</span>
+                <span className="caps" title={similar.size ? 'Closest first: how alike the notes read' : undefined}>Primary synapses ({connections.length})</span>
                 {connections.length > MAX_CONNECTIONS && (
                   <button className="link-btn small mono" onClick={() => setAllLinks(!allLinks)}>{allLinks ? 'Show less' : 'View all'}</button>
                 )}

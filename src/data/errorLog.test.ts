@@ -27,7 +27,7 @@ describe('errorLog', () => {
   it('formats a copyable report with version and platform', () => {
     logError('capture', new TypeError('Failed to fetch'), 'https://a.test')
     const text = formatErrors('0.3.17', 'Android app')
-    expect(text).toContain('Mindvault 0.3.17 (Android app)')
+    expect(text).toContain('Brain2 0.3.17 (Android app)')
     expect(text).toMatch(/capture: TypeError: Failed to fetch — https:\/\/a\.test/)
   })
 

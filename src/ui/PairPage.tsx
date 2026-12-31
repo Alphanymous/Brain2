@@ -28,7 +28,7 @@ export function PairPage({ token }: { token: string }) {
       }
       if (!info) {
         setFailed(true)
-        return setMessage('This page was not opened from the Mindvault desktop app. Open the pairing link on your phone, or paste it in Settings.')
+        return setMessage('This page was not opened from the Brain2 desktop app. Open the pairing link on your phone, or paste it in Settings.')
       }
       await savePairing(location.origin, token, info)
       try {

@@ -32,7 +32,7 @@ function db() {
       if (typeof document === 'undefined') return
       const msg = document.createElement('p')
       msg.className = 'db-blocked'
-      msg.textContent = 'Mindvault is open in another tab with an older version. Close that tab to finish updating.'
+      msg.textContent = 'Brain2 is open in another tab with an older version. Close that tab to finish updating.'
       document.body.prepend(msg)
     },
     // A newer version opened in another tab: let it update, then reload into it.

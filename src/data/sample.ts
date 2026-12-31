@@ -13,11 +13,11 @@ interface Seed {
 
 const SEEDS: Seed[] = [
   {
-    title: 'Welcome to Mindvault',
+    title: 'Welcome to Brain2',
     folder: 'Start here',
     tags: ['guide'],
     content:
-      '# Welcome to Mindvault\n\nEverything you save lands in the **Inbox** with a suggested folder and tags. Accept it in one click.\n\n- Link notes like [[Zettelkasten method]] and [[Knowledge graph]]\n- Keep reusable [[Meeting summary prompt]] items one click from the clipboard\n- Clip articles: see [[Why local-first software]]\n\nOpen the **Graph** to watch your notes connect. #guide',
+      '# Welcome to Brain2\n\nEverything you save lands in the **Inbox** with a suggested folder and tags. Accept it in one click.\n\n- Link notes like [[Zettelkasten method]] and [[Knowledge graph]]\n- Keep reusable [[Meeting summary prompt]] items one click from the clipboard\n- Clip articles: see [[Why local-first software]]\n\nOpen the **Graph** to watch your notes connect. #guide',
   },
   {
     title: 'Zettelkasten method',
@@ -46,7 +46,7 @@ const SEEDS: Seed[] = [
     type: 'web',
     url: 'https://www.inkandswitch.com/essay/local-first/',
     content:
-      '# Why local-first software\n\nYour data lives on your device, works offline, and syncs when it can. No spinner, no lock-in, you own the files.\n\nMindvault is built this way: see [[Knowledge graph]] and [[Sync with Google Drive]].\n\n---\nSource: <https://www.inkandswitch.com/essay/local-first/>',
+      '# Why local-first software\n\nYour data lives on your device, works offline, and syncs when it can. No spinner, no lock-in, you own the files.\n\nBrain2 is built this way: see [[Knowledge graph]] and [[Sync with Google Drive]].\n\n---\nSource: <https://www.inkandswitch.com/essay/local-first/>',
   },
   {
     title: 'Sync with Google Drive',

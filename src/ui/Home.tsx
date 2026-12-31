@@ -28,11 +28,6 @@ const CARD_CHIPS = 2
 const REGIONS = 8
 const FRESH = BUILTIN_COLLECTIONS.find((c) => c.id === 'new')!
 
-function greeting(): string {
-  const h = new Date().getHours()
-  return h < 5 ? 'Still up?' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
-}
-
 export function Home({ onSearch, onCapture }: { onSearch(): void; onCapture(): void }) {
   const { items } = useAppState()
   const usage = useUsage()
@@ -79,7 +74,7 @@ export function Home({ onSearch, onCapture }: { onSearch(): void; onCapture(): v
       <div className="page">
         <div className="empty">
           <div className="empty-art" aria-hidden><Icon name="graph" size={34} /></div>
-          <h2>Welcome to Mindvault</h2>
+          <h2>Welcome to Brain2</h2>
           <p>Capture a link, a PDF or a prompt and it files itself. Or look around with a few sample notes.</p>
           <div className="row">
             <button className="btn primary" onClick={onCapture}><Icon name="plus" size={16} /> Capture something</button>
@@ -87,7 +82,7 @@ export function Home({ onSearch, onCapture }: { onSearch(): void; onCapture(): v
           </div>
           <p className="muted small welcome-sync">
             <Icon name="cloud" size={14} />{' '}
-            {window.mindvault?.pair ? 'Sync free through the Google Drive, Dropbox or OneDrive folder you already have, and pair your phone. ' : 'Mindvault on your computer too? Pair this device with it, free and with no account. '}
+            {window.mindvault?.pair ? 'Sync free through the Google Drive, Dropbox or OneDrive folder you already have, and pair your phone. ' : 'Brain2 on your computer too? Pair this device with it, free and with no account. '}
             <a href={href({ name: 'settings', tab: 'sync' })}>Set up sync</a>
           </p>
         </div>
@@ -106,8 +101,8 @@ export function Home({ onSearch, onCapture }: { onSearch(): void; onCapture(): v
       <header className="home-hero">
         <div className="home-title-row">
           <div>
-            <p className="eyebrow">{greeting()}</p>
-            <h1>Your vault</h1>
+            <p className="eyebrow">Neural atlas</p>
+            <h1>Vault constellation</h1>
           </div>
           <span className="linked-pill mono" title="Notes with at least one link">
             <i className="live-dot" aria-hidden="true" /> {pulse.linkedPct}% linked
@@ -135,9 +130,9 @@ export function Home({ onSearch, onCapture }: { onSearch(): void; onCapture(): v
       </header>
 
       <div className="stat-grid">
-        <Stat label="Items" icon="cluster" value={pulse.notes} href={href({ name: 'library' })}
+        <Stat label="Nodes" icon="cluster" value={pulse.notes} href={href({ name: 'library' })}
           note={pulse.addedThisWeek ? <em className="up">+{pulse.addedThisWeek} this week</em> : 'none new this week'} />
-        <Stat label="Connections" icon="link" value={pulse.links} href={href({ name: 'graph' })}
+        <Stat label="Synapses" icon="link" value={pulse.links} href={href({ name: 'graph' })}
           note={`${pulse.avgLinks} per note`} />
         <Stat label="Captured today" icon="bolt" value={pulse.capturedToday} href={href({ name: 'library', c: 'this-week' })}
           note={pulse.capturedToday === 1 ? 'item' : 'items'} />
@@ -196,7 +191,7 @@ export function Home({ onSearch, onCapture }: { onSearch(): void; onCapture(): v
         <div className="pulse-head">
           <span className="pulse-icon" aria-hidden="true"><Icon name="pulse" size={17} /></span>
           <div>
-            <p className="eyebrow">Vault pulse</p>
+            <p className="eyebrow">Cognitive pulse</p>
             <b>Notes without links</b>
           </div>
           {streak.days > 0 && (
@@ -275,7 +270,7 @@ function DailyCard({ daily }: { daily?: Item }) {
     <a className="daily-cta" href={href({ name: 'daily' })}>
       <span className="icon-tile" aria-hidden="true"><Icon name="calendar" size={18} /></span>
       <span className="daily-cta-text">
-        <b>Today's daily note</b>
+        <b>Today's daily chronicle</b>
         <small>{note}</small>
       </span>
       <span className="btn small">Open <Icon name="external" size={14} /></span>

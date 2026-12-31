@@ -36,7 +36,7 @@ export function FolderCard() {
   return (
     <Section icon="folder" title="Sync through a folder" status={info.path ? <Status kind="ok">On</Status> : <Status kind="off">Off</Status>}>
       <p className="muted">
-        The simplest cloud sync: pick a folder that Google Drive, OneDrive, Dropbox or Nextcloud already keeps up to date, and Mindvault stores your notes
+        The simplest cloud sync: pick a folder that Google Drive, OneDrive, Dropbox or Nextcloud already keeps up to date, and Brain2 stores your notes
         in a <b>Mindvault</b> folder inside it. Do the same on your other computers. No accounts to connect, nothing to set up.
       </p>
 

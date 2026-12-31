@@ -60,7 +60,7 @@ export async function testDrive(opts: { switchAccount?: boolean } = {}): Promise
       return { ok: false, message: 'Signed in, but Google refused access to the app folder. Check that the Drive API is on and your account is a test user.' }
     }
     if (!res.ok) return { ok: false, message: `Google Drive answered ${res.status}.` }
-    return okResult('Connected to your private Mindvault folder in Google Drive.')
+    return okResult('Connected to your private Brain2 folder in Google Drive.')
   } catch (e) {
     return failResult(e)
   }

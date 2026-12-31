@@ -66,7 +66,7 @@ export function DriveCard() {
     <Section icon="cloud" title="Google Drive" status={status}>
       <p className="muted">
         Keeps your vault in a private folder of <i>your</i> Google Drive so every device sees the same notes. You sign in on Google&rsquo;s own page, so your
-        password is never typed into Mindvault. Only this app can open that folder, and it does not show up in Drive&rsquo;s file list.
+        password is never typed into Brain2. Only this app can open that folder, and it does not show up in Drive&rsquo;s file list.
       </p>
 
       {!BAKED_CLIENT_ID && <details className="guide" open={guideOpen} onToggle={(e) => setGuideOpen((e.target as HTMLDetailsElement).open)}>
@@ -89,7 +89,7 @@ export function DriveCard() {
               <code>{origin}</code>
               <button className="btn" onClick={async () => toast((await copyText(origin)) ? 'Address copied' : 'Copy failed')}><Icon name="copy" size={14} /> Copy</button>
             </div>
-            <span className="muted small">Using the desktop app, the browser version and the phone browser too? Add each address you open Mindvault from.</span>
+            <span className="muted small">Using the desktop app, the browser version and the phone browser too? Add each address you open Brain2 from.</span>
           </Step>
         </Steps>
       </details>}
@@ -121,7 +121,7 @@ export function DriveCard() {
           </label>
           <p className="muted small">
             {settings.lastSyncAt ? `Last synced ${timeAgo(settings.lastSyncAt)}. ` : 'Not synced yet. '}
-            Google keeps you connected for about an hour at a time; Mindvault reconnects quietly while you are signed in to Google in this browser.
+            Google keeps you connected for about an hour at a time; Brain2 reconnects quietly while you are signed in to Google in this browser.
           </p>
         </div>
       )}
