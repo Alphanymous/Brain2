@@ -1,5 +1,6 @@
 import { Fragment, useMemo, useRef, type ReactNode } from 'react'
 import { applyCollection, BUILTIN_COLLECTIONS } from '../core/collections'
+import { LIBRARY_SHELVES, libraryShelf } from '../core/library'
 import { buildRegions } from '../core/clusters'
 import { findDaily, isoDay, parseTasks, wordCount } from '../core/daily'
 import { previewText } from '../core/graphQuery'
@@ -87,9 +88,9 @@ export function Home({ onSearch, onCapture }: { onSearch(): void; onCapture(): v
     )
   }
 
-  const counts = (Object.keys(TYPE_META) as Item['type'][])
-    .map((t) => ({ t, n: live.filter((i) => i.type === t).length }))
-    .filter((c) => c.n > 0)
+  const shelves = LIBRARY_SHELVES
+    .map((s) => ({ ...s, n: live.filter((i) => libraryShelf(i) === s.id).length }))
+    .filter((s) => s.n > 0)
 
   const lonely = pulse.unlinked[0]
 
@@ -106,11 +107,11 @@ export function Home({ onSearch, onCapture }: { onSearch(): void; onCapture(): v
           </span>
         </div>
         <p className="sub">
-          {counts.map((c, i) => (
-            <Fragment key={c.t}>
+          {shelves.map((s, i) => (
+            <Fragment key={s.id}>
               {i > 0 && <span className="dot-sep" aria-hidden="true">·</span>}
-              <a href={href({ name: 'library', type: c.t })} data-type={c.t}>
-                <b>{c.n}</b> {c.n === 1 ? TYPE_META[c.t].label.toLowerCase() : TYPE_META[c.t].plural.toLowerCase()}
+              <a href={href({ name: 'library', shelf: s.id })}>
+                <b>{s.n}</b> {s.n === 1 ? s.singular : s.name.toLowerCase()}
               </a>
             </Fragment>
           ))}
@@ -138,6 +139,16 @@ export function Home({ onSearch, onCapture }: { onSearch(): void; onCapture(): v
       </div>
 
       <BackupNudge items={pulse.notes} />
+
+      {shelves.length > 0 && (
+        <nav className="home-regions home-shelves" aria-label="Library shelves">
+          {shelves.map((s) => (
+            <a key={s.id} className="region-chip" href={href({ name: 'library', shelf: s.id })}>
+              <Icon name={s.icon} size={13} /> {s.name} <small className="mono">{s.n}</small>
+            </a>
+          ))}
+        </nav>
+      )}
 
       {pinned.length > 0 && (
         <div className="pin-row" aria-label="Pinned">

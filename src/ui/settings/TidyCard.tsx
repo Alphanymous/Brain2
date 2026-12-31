@@ -24,7 +24,7 @@ export function TidyCard() {
       detail: `Tags used by a single item and not written in its text, including ones you added by hand${plan.removedTags.length ? `: ${plan.removedTags.slice(0, 8).map((t) => `#${t}`).join(' ')}${plan.removedTags.length > 8 ? ' …' : ''}` : ''}.`,
     },
     { key: 'format', count: plan.formatted.size, label: `Format ${plural(plan.formatted.size, 'plain note')}`, detail: 'Adds a title, headings and lists to notes saved as plain text. Lines you broke on purpose (poems, addresses) may be joined.' },
-    { key: 'refile', count: plan.refile.size, label: `File ${plural(plan.refile.size, 'item')} into topics`, detail: 'Moves items out of Notes, Reading, Documents and Files when their topic is clear.' },
+    { key: 'refile', count: plan.refile.size, label: `File ${plural(plan.refile.size, 'item')} into topics`, detail: 'Moves items out of Notes, Pictures, Reading, Documents and Files when their topic is clear.' },
   ]
   const todo = rows.filter((r) => r.count > 0)
   const chosen = todo.filter((r) => choice[r.key])

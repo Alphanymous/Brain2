@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { applyCollection, BUILTIN_COLLECTIONS, isEmptyQuery, newCollectionId } from './collections'
+import { CATCH_ALL_FOLDERS, groupLibrary, libraryShelf } from './library'
 import { addCollection, normalizeUsage, openItem, rememberVars, removeCollection, topModels, usePrompt, EMPTY_USAGE } from './usage'
 import { createSequencer, SHORTCUTS } from './keys'
 import { runPrompt } from './promptRun'
@@ -38,8 +39,58 @@ describe('collections', () => {
   it('detects empty queries and creates distinct ids', () => {
     expect(isEmptyQuery({})).toBe(true)
     expect(isEmptyQuery({ tags: ['x'] })).toBe(false)
+    expect(isEmptyQuery({ shelf: 'pictures' })).toBe(false)
     expect(newCollectionId('My Reading!', 1)).toMatch(/^c-my-reading-/)
     expect(newCollectionId('A', 1)).not.toBe(newCollectionId('A', 2))
+  })
+
+  it('has Pictures and Notes shelves as built-in collections', () => {
+    expect(BUILTIN_COLLECTIONS.map((c) => c.id)).toEqual(expect.arrayContaining(['pictures', 'notes', 'pdfs', 'unread-web']))
+    const pics = [
+      mk('album', { folder: 'Pictures', content: '![a](mv-image:aaa111)\n![b](mv-image:bbb222)' }),
+      mk('zip', { type: 'file', fileName: 'pack.zip', mime: 'application/zip' }),
+      mk('photo file', { type: 'file', fileName: 'shot.jpg', mime: 'image/jpeg' }),
+    ]
+    expect(applyCollection(pics, by('pictures'), ctx()).map((i) => i.title)).toEqual(['album', 'photo file'])
+    expect(applyCollection([mk('plain')], by('notes'), ctx()).map((i) => i.title)).toEqual(['plain'])
+  })
+})
+
+describe('library shelves', () => {
+  it('puts notes, pictures, PDFs and web clips on distinct shelves', () => {
+    expect(libraryShelf(mk('plain'))).toBe('notes')
+    expect(libraryShelf(mk('album', { folder: 'Pictures', content: '![a](mv-image:aaa111)\n![b](mv-image:bbb222)' }))).toBe('pictures')
+    expect(libraryShelf(mk('shot', { type: 'file', mime: 'image/png', fileName: 'shot.png' }))).toBe('pictures')
+    expect(libraryShelf(mk('scan', { type: 'pdf' }))).toBe('pdfs')
+    expect(libraryShelf(mk('clip', { type: 'web' }))).toBe('web')
+    expect(libraryShelf(mk('pack', { type: 'file', mime: 'application/zip', fileName: 'pack.zip' }))).toBe('files')
+    expect(libraryShelf(mk('act as', { type: 'prompt' }))).toBe('prompts')
+  })
+
+  it('keeps an illustrated topic note on the notes shelf, not Pictures', () => {
+    expect(libraryShelf(mk('Build notes', { folder: 'Dev/Code', content: 'Long typescript notes.\n\n![graph](mv-image:aaa111)' }))).toBe('notes')
+  })
+
+  it('groups the unfiltered library by real topics, then catch-all shelves', () => {
+    const items = [
+      mk('code', { folder: 'Dev/Code' }),
+      mk('invoice', { type: 'pdf', folder: 'Documents' }),
+      mk('album', { folder: 'Pictures', content: '![a](mv-image:aaa111)\n![b](mv-image:bbb222)' }),
+      mk('clip', { type: 'web', folder: 'Reading' }),
+      mk('starred', { pinned: true, folder: 'Notes' }),
+    ]
+    const g = groupLibrary(items)
+    expect(g.pinned.map((i) => i.title)).toEqual(['starred'])
+    expect(g.topics.map((t) => t.name)).toEqual(['Dev'])
+    expect(g.shelves.map((s) => [s.id, s.items.map((i) => i.title)])).toEqual([
+      ['pictures', ['album']],
+      ['pdfs', ['invoice']],
+      ['web', ['clip']],
+    ])
+  })
+
+  it('treats Pictures as a catch-all folder like Notes and Documents', () => {
+    expect(CATCH_ALL_FOLDERS.has('Pictures')).toBe(true)
   })
 })
 

@@ -4,7 +4,7 @@ export type Route =
   | { name: 'home' }
   | { name: 'prompts' }
   | { name: 'clusters' }
-  | { name: 'library'; folder?: string; type?: string; tag?: string; c?: string }
+  | { name: 'library'; folder?: string; type?: string; tag?: string; c?: string; shelf?: string }
   | { name: 'graph'; focus?: string }
   | { name: 'daily'; date?: string }
   | { name: 'item'; id: string; page?: number }
@@ -24,7 +24,7 @@ export function parseHash(hash: string): Route {
     case 'clusters':
       return { name: 'clusters' }
     case 'library':
-      return { name: 'library', folder: q.get('folder') ?? undefined, type: q.get('type') ?? undefined, tag: q.get('tag') ?? undefined, c: q.get('c') ?? undefined }
+      return { name: 'library', folder: q.get('folder') ?? undefined, type: q.get('type') ?? undefined, tag: q.get('tag') ?? undefined, c: q.get('c') ?? undefined, shelf: q.get('shelf') ?? undefined }
     case 'graph':
       return { name: 'graph', focus: q.get('focus') ?? undefined }
     case 'daily':
@@ -48,6 +48,7 @@ export function href(route: Route): string {
       if (route.type) q.set('type', route.type)
       if (route.tag) q.set('tag', route.tag)
       if (route.c) q.set('c', route.c)
+      if (route.shelf) q.set('shelf', route.shelf)
       const s = q.toString()
       return `#/library${s ? '?' + s : ''}`
     }

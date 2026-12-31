@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addToCarousel, blobRefs, carouselAt, fitWithin, imageIds, imageMarkdown, picturesBlock, shrinkTarget, withoutImageLinks } from './images'
+import { addToCarousel, blobRefs, carouselAt, fitWithin, imageIds, imageMarkdown, isImageFile, picturesBlock, shrinkTarget, withoutImageLinks } from './images'
 
 describe('imageMarkdown', () => {
   it('writes a Markdown image pointing at the stored picture', () => {
@@ -41,6 +41,15 @@ describe('blobRefs', () => {
 describe('withoutImageLinks', () => {
   it('keeps the description but drops the internal address, so searching "image" does not match every picture', () => {
     expect(withoutImageLinks('Before ![Whiteboard](mv-image:ffffffff66) after')).toBe('Before Whiteboard after')
+  })
+})
+
+describe('isImageFile', () => {
+  it('detects pictures by mime or extension, but not HEIC', () => {
+    expect(isImageFile('a.jpg', 'image/jpeg')).toBe(true)
+    expect(isImageFile('shot.PNG', '')).toBe(true)
+    expect(isImageFile('notes.pdf', 'application/pdf')).toBe(false)
+    expect(isImageFile('IMG_0001.HEIC', 'image/heic')).toBe(false)
   })
 })
 

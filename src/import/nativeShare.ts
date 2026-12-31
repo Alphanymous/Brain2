@@ -1,7 +1,7 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core'
 import { toast } from '../ui/toast'
-import { captureFile, captureShared } from './capture'
-import { planShare, type SharedFile, type SharedPayload } from './sharePlan'
+import { captureFile, captureFiles, captureShared, type CaptureResult } from './capture'
+import { classifyShareFiles, planShare, type SharedFile, type SharedPayload } from './sharePlan'
 
 interface ShareReceiverPlugin {
   getPending(): Promise<{ items: SharedPayload[] }>
@@ -38,19 +38,26 @@ export function initNativeShare(): () => void {
         continue
       }
       // One share, one document: text that only repeats the file (its name, link or content) is not saved again.
+      // Several pictures in one share stay one carousel note instead of a note per image.
+      // PWA share-target (GET title/text/url in App.tsx) is a separate path and is not used here.
       const plan = planShare(p)
-      if (plan.note) {
-        const r = await captureShared(plan.note)
-        if (r.item) saved++
-        if (r.warning) toast(r.warning, 'warn')
-        if (r.error) toast(r.error, 'error')
-      }
+      const ready: File[] = []
       for (const f of plan.files) {
         if (f.tooLarge || !f.b64) {
           toast(`${f.name} is too large to import from the share sheet (40 MB limit).`, 'warn')
           continue
         }
-        const r = await captureFile(fileFrom(f))
+        ready.push(fileFrom(f))
+      }
+      const kind = classifyShareFiles(ready.map((f) => ({ name: f.name, mime: f.type })))
+      const results: CaptureResult[] = []
+      if (kind.images.length) {
+        results.push(...await captureFiles(ready, plan.note))
+      } else {
+        if (plan.note) results.push(await captureShared(plan.note))
+        for (const f of ready) results.push(await captureFile(f))
+      }
+      for (const r of results) {
         if (r.item) saved++
         if (r.warning) toast(r.warning, 'warn')
         if (r.error) toast(r.error, 'error')

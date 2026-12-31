@@ -1,8 +1,10 @@
 import { autoFormat } from '../core/autoFormat'
-import { KNOWN_EXT, SNIFF_EXT, sniffBytes } from '../core/sniff'
+import { imageMarkdown, isImageFile, MAX_CAROUSEL, picturesBlock } from '../core/images'
 import { firstHeading, parseFrontmatter, titleFromFileName } from '../core/markdown'
+import { KNOWN_EXT, SNIFF_EXT, sniffBytes } from '../core/sniff'
 import type { Item } from '../core/types'
-import { createItem } from '../data/store'
+import { createItem, saveImage } from '../data/store'
+import { shrinkPicture } from '../ui/shrinkPicture'
 import { recognizeImage } from './ocr'
 import { extractPdf } from './pdf'
 import { copyToMemory } from '../core/memoryBlob'
@@ -76,6 +78,51 @@ async function withKnownType(file: File): Promise<File> {
   return new File([file], `${file.name || 'Untitled'}${ext}`, { type: mime, lastModified: file.lastModified })
 }
 
+const GENERIC_PICTURE = /^(image|img|picture|pasted image|clipboard|photo)(\s*\d+)?$/i
+
+function pictureTitle(files: File[], caption?: { text?: string; title?: string }): string {
+  const titled = caption?.title?.trim()
+  if (titled) return titled.slice(0, 140)
+  const line = (caption?.text ?? '').split('\n').find((l) => l.trim())?.trim()
+  if (line && line.length <= 80) return line.slice(0, 140)
+  if (files.length > 1) return `${Math.min(files.length, MAX_CAROUSEL)} pictures`
+  const n = titleFromFileName(files[0]?.name ?? '')
+  return n && !GENERIC_PICTURE.test(n) ? n : 'Picture'
+}
+
+/** One note holding the pictures, as a swipeable carousel when there are two or more. */
+export async function capturePictures(images: File[], caption?: { text?: string; title?: string }): Promise<CaptureResult> {
+  if (!images.length) return { error: 'Nothing to save.' }
+  const picked = images.slice(0, MAX_CAROUSEL)
+  const blocks: string[] = []
+  const errors: string[] = []
+  for (const img of picked) {
+    try {
+      const shrunk = await shrinkPicture(img)
+      blocks.push(imageMarkdown(await saveImage(shrunk), img.name))
+    } catch (e) {
+      errors.push(`${img.name}: ${e instanceof Error ? e.message : 'could not save'}`)
+    }
+  }
+  if (!blocks.length) return { error: errors[0] || 'Could not save pictures.' }
+  const captionText = caption?.text?.trim() ?? ''
+  const content = [captionText, picturesBlock(blocks)].filter(Boolean).join('\n\n')
+  const item = await createItem({ type: 'note', title: pictureTitle(picked, caption), content })
+  const extra = images.length > MAX_CAROUSEL ? `A carousel holds up to ${MAX_CAROUSEL} pictures.` : ''
+  const warning = [extra, errors.join(' ')].filter(Boolean).join(' ')
+  return warning ? { item, warning } : { item }
+}
+
+/** Save a dropped, pasted or shared batch: several pictures become one carousel note. */
+export async function captureFiles(files: File[], caption?: { text?: string; title?: string }): Promise<CaptureResult[]> {
+  const images = files.filter((f) => isImageFile(f.name, f.type))
+  const others = files.filter((f) => !isImageFile(f.name, f.type))
+  const results: CaptureResult[] = []
+  if (images.length) results.push(await capturePictures(images, caption))
+  for (const f of others) results.push(await captureFile(f))
+  return results
+}
+
 export async function captureFile(picked: File): Promise<CaptureResult> {
   const file = await withKnownType(picked)
   const name = file.name
@@ -105,6 +152,7 @@ export async function captureFile(picked: File): Promise<CaptureResult> {
       })
       return { item, warning }
     }
+    if (isImageFile(file.name, file.type)) return capturePictures([file])
     if (/\.(md|markdown|txt)$/.test(lower) || file.type.startsWith('text/')) {
       const raw = await file.text()
       // Only plain text gets a Markdown shape. Markdown, CSV, HTML and code files are kept exactly as written.

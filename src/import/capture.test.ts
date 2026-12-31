@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { imageIds } from '../core/images'
 import type { NewItemInput } from '../data/store'
 
-const { createItem, recognizeImage } = vi.hoisted(() => ({
+const { createItem, recognizeImage, saveImage } = vi.hoisted(() => ({
   createItem: vi.fn(),
   recognizeImage: vi.fn(),
+  saveImage: vi.fn(),
 }))
 
 // In Chromium a picked File only points at the file on disk (or a phone's content:// URI). IndexedDB copies it
@@ -13,13 +15,14 @@ vi.mock('../data/store', () => ({
   createItem: (input: NewItemInput) => {
     createItem(input)
     if (input.blob instanceof File) return Promise.reject(new Error('Failed to write blobs (InvalidBlob)'))
-    return Promise.resolve({ id: 'saved', title: input.title, content: input.content })
+    return Promise.resolve({ id: 'saved', title: input.title, content: input.content, type: input.type ?? 'note' })
   },
+  saveImage: (file: Blob) => saveImage(file),
 }))
 vi.mock('./ocr', () => ({ recognizeImage }))
 vi.mock('../data/errorLog', () => ({ logError: vi.fn() }))
 
-const { captureImageWithOCR } = await import('./capture')
+const { captureImageWithOCR, captureFiles } = await import('./capture')
 
 const PNG = [137, 80, 78, 71, 13, 10, 26, 10]
 const picked = () => new File([new Uint8Array(PNG)], 'IMG_0042.png', { type: 'image/png' })
@@ -30,6 +33,7 @@ describe('captureImageWithOCR', () => {
   beforeEach(() => {
     createItem.mockClear()
     recognizeImage.mockReset()
+    saveImage.mockReset()
   })
 
   it('saves the text and an in-memory copy of the picked image', async () => {
@@ -84,5 +88,51 @@ describe('captureImageWithOCR', () => {
     expect(result.error).toBe('Could not read IMG_0042.png (NotReadableError: A requested file could not be read.). Pick it again.')
     expect(recognizeImage).not.toHaveBeenCalled()
     expect(createItem).not.toHaveBeenCalled()
+  })
+})
+
+describe('captureFiles', () => {
+  beforeEach(() => {
+    createItem.mockClear()
+    saveImage.mockReset()
+    let n = 0
+    saveImage.mockImplementation(async () => `img${String(++n).padStart(4, '0')}`)
+  })
+
+  it('saves several pictures as one carousel note, not one note each', async () => {
+    const results = await captureFiles([picked(), picked(), picked()])
+    expect(results).toHaveLength(1)
+    expect(results[0].error).toBeUndefined()
+    expect(createItem).toHaveBeenCalledTimes(1)
+    const input = createItem.mock.calls[0][0] as NewItemInput
+    expect(input.type).toBe('note')
+    expect(imageIds(input.content)).toEqual(['img0001', 'img0002', 'img0003'])
+    expect(input.title).toMatch(/3 pictures/)
+  })
+
+  it('puts a caption on the carousel instead of saving a second note', async () => {
+    const results = await captureFiles([picked(), picked()], { text: 'Trip to Lisbon', title: 'Album' })
+    expect(results).toHaveLength(1)
+    const input = createItem.mock.calls[0][0] as NewItemInput
+    expect(input.title).toBe('Album')
+    expect(input.content).toContain('Trip to Lisbon')
+    expect(imageIds(input.content)).toHaveLength(2)
+  })
+
+  it('saves a single image as one picture note', async () => {
+    const results = await captureFiles([picked()])
+    expect(results).toHaveLength(1)
+    const input = createItem.mock.calls[0][0] as NewItemInput
+    expect(imageIds(input.content)).toEqual(['img0001'])
+    expect(input.title).toBe('Picture')
+  })
+
+  it('keeps mixed shares as a carousel plus the other files', async () => {
+    const notes = new File(['shopping list'], 'notes.txt', { type: 'text/plain' })
+    const results = await captureFiles([picked(), picked(), notes])
+    expect(results.filter((r) => r.item)).toHaveLength(2)
+    const saved = createItem.mock.calls.map((c) => c[0] as NewItemInput)
+    expect(saved.some((n) => imageIds(n.content).length === 2)).toBe(true)
+    expect(saved.some((n) => n.fileName === 'notes.txt')).toBe(true)
   })
 })

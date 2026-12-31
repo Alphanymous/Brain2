@@ -1,3 +1,5 @@
+import { isImageFile } from '../core/images'
+
 /** Decide what one Android share should save, so a single share never becomes two documents. */
 
 export interface SharedFile {
@@ -19,6 +21,24 @@ export interface SharePlan {
   /** Text or link to save as its own item, when it adds something the files don't. */
   note?: { text?: string; title?: string }
   files: SharedFile[]
+}
+
+export type ShareKind = 'carousel' | 'single-image' | 'mixed' | 'files'
+
+export interface ShareClassification {
+  kind: ShareKind
+  images: SharedFile[]
+  others: SharedFile[]
+}
+
+/** Decide whether a batch of shared files is a picture carousel, one photo, mixed, or ordinary files. */
+export function classifyShareFiles(files: SharedFile[]): ShareClassification {
+  const images = files.filter((f) => isImageFile(f.name, f.mime))
+  const others = files.filter((f) => !isImageFile(f.name, f.mime))
+  if (images.length >= 2 && others.length === 0) return { kind: 'carousel', images, others }
+  if (images.length === 1 && others.length === 0) return { kind: 'single-image', images, others }
+  if (images.length >= 1) return { kind: 'mixed', images, others }
+  return { kind: 'files', images, others }
 }
 
 const norm = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase()
