@@ -101,8 +101,8 @@
 
 
 ## Share sheet duplicates (Android)
-- One share now saves one document. Apps that share a file usually also send its name, a link to it or (for text files) its whole text; that text is no longer saved as a second note. A real caption alongside a file is still kept as its own note (`src/import/sharePlan.ts`, tested).
-- Reopening the app from Recents, or Android restoring it after stopping it in the background, no longer imports the last share again (`ShareReceiverPlugin.remember`, `MainActivity.onCreate`).
+- One share action saves one note, or one note per distinct carousel slide. Copies of the same link, the same file bytes, or the same payload queued twice (plugin `load` + `onNewIntent`, Instagram sending the post once per slide, PWA `title`/`text`/`url` all the same URL, paste of the same URL repeated) collapse. Distinct slides stay. File name / link / file-text extras are still dropped when they only repeat the file (`src/import/sharePlan.ts`, `src/import/shared.ts`, tested).
+- Reopening the app from Recents, or Android restoring it after stopping it in the background, no longer imports the last share again (`ShareReceiverPlugin.remember`, `MainActivity.onCreate`). A second delivery of the same share within 10 seconds is ignored in both Java and JS.
 - Not verified: the Java changes were not compiled here (no Android SDK; PR CI does not build Android) and not tried on a phone. Edge case: if Android stops the app between receiving a share and the app reading it, that share is dropped rather than imported twice.
 
 ## Data safety (persistent storage, Trash, versions, backups) and search speed
