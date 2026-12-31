@@ -1,8 +1,8 @@
-# Feature guide (v0.4.0)
+# Feature guide (v0.5.0)
 
 Brain2 is the product name (owner: Ber Fer). The shipped app, package names, and UI strings are still Mindvault.
 
-Current tagged release is **v0.4.0**. **v0.5.0** is the next Brain2 identity release (docs and logo land first; the package bump waits until graph polish, share-sheet dedupe, note formatting, and carousel filing are in). This guide describes the v0.4.0 app.
+Current tagged release is **v0.5.0**, the Brain2 identity release (name, docs, galaxy logo, rounder 3D Space, share-sheet dedupe, captured-note formatting, carousel filing). Phone sync is still the LAN PWA. This guide describes the v0.5.0 app.
 
 ## Home and collections
 Home shows vault counts, a graph preview, recent captures, what you were reading, your prompt shelf, pinned items, and today's daily note. A collection is a saved filter (type, tag, folder, text, "updated in the last N days", "never opened", pinned). Built-ins: New, Pinned, This week, To read, PDFs. Open the Library, apply filters, press **Save as collection**. "Unread" is tracked per device.
@@ -37,10 +37,10 @@ Edit mode has a formatting bar: link a note `[[ ]]`, heading, bold, italic, task
 In Edit, **Picture** or **Carousel** (or paste / drop) stores images with the note as `![description](mv-image:<id>)`. Pictures on consecutive lines show as a swipeable carousel in Read mode, up to 15 per carousel. **Carousel** adds pictures one at a time. HEIC photos are refused.
 
 ## Capture and image-to-text
-Capture (`Ctrl+N`, the + button, paste, drag-drop, the PWA share target, or Android **Share → Mindvault**) files a link, PDF, Markdown/text file, prompt, or other file. **Image to text** runs offline OCR on a screenshot or photo and rebuilds columns, headings, and lists. PDFs without a text layer are stored; their pages are not OCR'd.
+Capture (`Ctrl+N`, the + button, paste, drag-drop, the PWA share target, or Android **Share → Mindvault**) files a link, PDF, Markdown/text file, prompt, or other file. One share action becomes one note (duplicate payloads are dropped). Several pictures in one share become one carousel, filed in Pictures. Plain captured text is shaped into headings and lists. **Image to text** runs offline OCR on a screenshot or photo and rebuilds columns, headings, and lists. PDFs without a text layer are stored; their pages are not OCR'd.
 
 ## Graph
-- **3D Space** (default) draws the vault as a round cloud you can drag to orbit. **Cloud** is the flat view of the same cloud. **Atlas** shows one glowing orb per region on a ring; click an orb to fly in, click empty space (or press Esc) to go back to the ring.
+- **3D Space** (default) draws the vault as a rounder galaxy-neural cloud you can drag to orbit. **Cloud** is the flat view of the same cloud. **Atlas** shows one glowing orb per region on a ring; click an orb to fly in, click empty space (or press Esc) to go back to the ring.
 - The **3D Space / Cloud / Atlas** switch is remembered on the device. **Open in graph** from a note never starts in Atlas (Atlas shows regions, not single notes). If Atlas was remembered, that link opens 3D Space centred on the note.
 - Settings on the graph page cover filters, Neon / Stars / Glow styles, arrows, colour groups, and layout forces. Default style is Neon.
 - The **Regions** list flies to a region. Region colours come from the folder name, so they stay the same when folders are added, and match the Clusters page.
@@ -74,4 +74,4 @@ Capture → **Dictate** uses the browser speech service (Chrome, Edge, Safari). 
 Add the **Mindvault** widget from the widget picker, or long-press the app icon for Capture / Voice / Search.
 
 ## Linux builds
-v0.4.0 is the first release that ships Linux: `Mindvault-<version>-linux-x86_64.AppImage` and `Mindvault-<version>-linux-x64.tar.gz`. Build locally with `npm run dist:linux`. The Linux desktop app uses the same pairing, folder sync, clipper, and weekly backup paths as the Windows app.
+Linux first shipped in v0.4.0: `Mindvault-<version>-linux-x86_64.AppImage` and `Mindvault-<version>-linux-x64.tar.gz`. Build locally with `npm run dist:linux`. The Linux desktop app uses the same pairing, folder sync, clipper, and weekly backup paths as the Windows app.
